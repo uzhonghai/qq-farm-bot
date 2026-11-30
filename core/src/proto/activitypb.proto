@@ -6,6 +6,7 @@ import "corepb.proto";
 import "autumn-activities.proto";
 import "milk-tea.proto";
 import "pet-diary.proto";
+import "sweet-potato.proto";
 
 message ActivityContent {
     int64 activity_id = 1;
@@ -141,6 +142,7 @@ message ActivityData {
     CharityRedFlowerData charity_red_flower = 116;
     WeatherActivityTasks weather_tasks = 117;
     WeatherResearchData weather_research = 118;
+    SweetPotatoShopState sweet_potato_shop = 130;
 }
 
 message CharityRedFlowerProgressReward {

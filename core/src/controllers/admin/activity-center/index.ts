@@ -6,12 +6,14 @@ import { mountActivityOverviewRoutes } from './overview-routes';
 import { mountQingMeiActivityRoutes } from './qingmei-routes';
 import { mountQixiActivityRoutes } from './qixi-routes';
 import { mountStellarActivityRoutes } from './stellar-routes';
+import { mountSweetPotatoRoutes } from './sweet-potato-routes';
 import { mountWeatherActivityRoutes } from './weather-routes';
 import { mountPetDiaryRoutes } from './pet-diary-routes';
 
 function mountActivityCenterRoutes(app: Application, ctx: AdminContext): void {
     const routes = createActivityRouteContext(app, ctx);
     mountActivityOverviewRoutes(routes);
+    mountSweetPotatoRoutes(routes);
     mountStellarActivityRoutes(routes);
     mountQingMeiActivityRoutes(routes);
     mountQixiActivityRoutes(routes);

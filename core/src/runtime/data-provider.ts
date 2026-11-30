@@ -264,6 +264,13 @@ function createDataProvider(options: DataProviderOptions) {
             callWorkerApi(resolveAccountRefId(accountRef), 'advanceWeatherResearch', nodeId)
         ),
         getMugeActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getMugeActivity'),
+        getSweetPotatoActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoActivity'),
+        getSweetPotatoQuote: (accountRef: string, gid: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoQuote', gid),
+        getSweetPotatoCatalog: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoCatalog'),
+        getSweetPotatoRecords: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoRecords'),
+        operateSweetPotatoActivity: (accountRef: string, action: string, input: unknown) => (
+            callWorkerApi(resolveAccountRefId(accountRef), 'operateSweetPotatoActivity', action, input)
+        ),
         operateMugeActivity: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateMugeActivity', action, input),
         getMilkTeaActivity: (accountRef: string, page: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'getMilkTeaActivity', page, input),
         operateMilkTeaActivity: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateMilkTeaActivity', action, input),

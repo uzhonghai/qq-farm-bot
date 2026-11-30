@@ -154,8 +154,9 @@ async function batchUseItems(items: any[]): Promise<any> {
     return describeUseReply(types.BatchUseReply.decode(replyBody));
 }
 
-function isFruitItemId(id: number): boolean {
-    return !!getPlantByFruitId(Number(id));
+function isAutoSellFruitId(id: number): boolean {
+    const plant = getPlantByFruitId(id);
+    return !!plant && plant.auto_sell !== false;
 }
 
 function getBagItems(bagReply: any): any[] {
@@ -678,7 +679,7 @@ async function sellAllFruits(): Promise<void> {
             if (id === 7001) continue;
             const count: number = toNum(item.count);
             const expireTime: number = getItemExpireTime(item);
-            if (isFruitItemId(id) && count > 0
+            if (isAutoSellFruitId(id) && count > 0
                 && !isItemLocked(item)
                 && getEffectiveSellInfo(id, { ...baseContext, expireTime }).sellable) {
                 toSell.push(item);

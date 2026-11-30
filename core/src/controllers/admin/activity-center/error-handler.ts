@@ -1,6 +1,21 @@
 import type { Response } from 'express';
 
 const ACTIVITY_ERROR_MESSAGES: Record<string, string> = {
+    SWEET_POTATO_UNAVAILABLE: '以薯换福活动数据暂不可用',
+    SWEET_POTATO_INVALID_COUNT: '操作数量或价格无效，请刷新后重试',
+    SWEET_POTATO_INVALID_SHOP: '服务端未确认铺子信息，请核对好友编号',
+    SWEET_POTATO_RESPONSE_INVALID: '活动数据暂不可用，请刷新重试',
+    SWEET_POTATO_BUSY: '正在处理另一笔活动操作',
+    SWEET_POTATO_RESULT_UNKNOWN: '操作结果未能确认，请先刷新并核对余额或库存',
+    SWEET_POTATO_SEED_UNAVAILABLE: '今日种子已领或领取状态未能确认',
+    SWEET_POTATO_NO_COMMISSION: '当前没有可领取的收购提成',
+    SWEET_POTATO_INVENTORY: '蜜薯库存不足或暂不可确认',
+    SWEET_POTATO_QUOTA: '铺子暂不收购或剩余额度不足',
+    SWEET_POTATO_PRICE_CHANGED: '收购价已变化，请重新查询铺子',
+    SWEET_POTATO_CATALOG_CHANGED: '商品、价格或限购已变化，请刷新兑换目录',
+    SWEET_POTATO_BALANCE: '福气币余额不足或暂不可确认',
+    SWEET_POTATO_INVALID_ACTION: '未知的以薯换福操作',
+    '1034177': '今日红薯种子已经领取',
     '1034014': '今日青梅种子已经领取，无需重复领取',
     '1034091': '当前爱心不足，无法捐赠',
     '1034087': '该公益进度奖励档位已经领取',

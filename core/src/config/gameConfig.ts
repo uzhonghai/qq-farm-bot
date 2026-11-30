@@ -27,6 +27,7 @@ interface PlantItem {
     name: string;
     mutant_effect_plant: string | null;
     fruit: PlantFruit;
+    auto_sell?: boolean;
     seed_id: number | null;
     land_level_need: number;
     seasons: number;

@@ -1232,6 +1232,21 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'getMugeActivity':
                     result = await require('../services/muge-activity').getMugeActivity();
                     break;
+                case 'getSweetPotatoActivity':
+                    result = await require('../services/sweet-potato-activity').getSweetPotatoActivity();
+                    break;
+                case 'getSweetPotatoQuote':
+                    result = await require('../services/sweet-potato-activity').getSweetPotatoQuote(args[0]);
+                    break;
+                case 'getSweetPotatoCatalog':
+                    result = await require('../services/sweet-potato-activity').getSweetPotatoCatalog();
+                    break;
+                case 'getSweetPotatoRecords':
+                    result = await require('../services/sweet-potato-activity').getSweetPotatoRecords();
+                    break;
+                case 'operateSweetPotatoActivity':
+                    result = await require('../services/sweet-potato-activity').operateSweetPotatoActivity(args[0], args[1]);
+                    break;
                 case 'operateMugeActivity':
                     result = await require('../services/muge-activity').operateMugeActivity(args[0], args[1]);
                     break;

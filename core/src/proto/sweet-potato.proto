@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package gamepb.activitypb;
+
+message SweetPotatoClaims {
+    bool seed_claimed = 1;
+    bool share_claimed = 2;
+}
+
+message SweetPotatoShopState {
+    SweetPotatoClaims claims = 1;
+    int64 blessing_coins = 3;
+    int64 base_price = 5;
+    int64 share_price_bonus = 6;
+    int64 pending_commission = 11;
+}
+
+message SweetPotatoRequest {
+    message Empty {}
+    message Shop {
+        int64 shop_gid = 1;
+    }
+    message Sell {
+        int64 shop_gid = 1;
+        int64 count = 2;
+    }
+    message Exchange {
+        int64 index = 1;
+        int64 count = 2;
+    }
+    int64 activity_id = 1;
+    int64 command = 2;
+    Empty claim_seed = 191;
+    Shop quote = 192;
+    Sell sell = 193;
+    Empty records = 195;
+    Exchange exchange = 196;
+    Empty catalog = 197;
+    Empty share = 198;
+    Empty claim_commission = 199;
+}
+
+message SweetPotatoReply {
+    message Grant {
+        int64 item_id = 1;
+        int64 count = 2;
+    }
+    message Seed {
+        Grant grant = 1;
+    }
+    message ShopOwner {
+        int64 gid = 1;
+        string name = 2;
+    }
+    message Quote {
+        message Price {
+            int64 base_price = 1;
+            int64 share_price_bonus = 2;
+            int64 quota = 3;
+            ShopOwner owner = 4;
+        }
+        Price price = 1;
+        optional bool can_sell = 2;
+    }
+    message Sale {
+        int64 count = 1;
+        int64 unit_price = 2;
+        int64 total = 3;
+        int64 quota = 4;
+        int64 balance = 5;
+    }
+    message Records {
+        message Record {
+            int64 timestamp = 1;
+            int64 count = 3;
+            int64 total = 4;
+            string name = 6;
+            int64 commission = 9;
+        }
+        repeated Record entries = 1;
+    }
+    message ExchangeResult {
+        int64 unit_price = 1;
+        Grant grant = 2;
+        int64 balance = 3;
+    }
+    message Catalog {
+        message Goods {
+            int64 index = 1;
+            int64 price = 2;
+            int64 status = 3;
+            int64 limit = 4;
+            int64 field_5 = 5;
+            int64 field_6 = 6;
+        }
+        repeated Goods goods = 1;
+    }
+    message Commission {
+        int64 amount = 1;
+        int64 balance = 4;
+    }
+    message Share {
+        Grant grant = 1;
+        int64 price_bonus = 2;
+    }
+    int64 activity_id = 1;
+    int64 command = 2;
+    Seed claim_seed = 191;
+    Quote quote = 192;
+    Sale sell = 193;
+    Records records = 195;
+    ExchangeResult exchange = 196;
+    Catalog catalog = 197;
+    Share share = 198;
+    Commission claim_commission = 199;
+}

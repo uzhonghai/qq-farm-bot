@@ -3,6 +3,7 @@
 import type Long from 'long';
 import shareRewardInstances from '../activity-data/share-reward-instances.json';
 import pendingContent from '../activity-data/pending-content.json';
+import sweetPotatoActivity from '../activity-data/sweet-potato-20261125.json';
 
 const LongModule = require('long');
 const { sendMsgAsync, GatewayError } = require('../utils/network');
@@ -385,7 +386,9 @@ function buildActivityDirectory(windows: any[], season: any, shop: any, solarTer
         const id = String(window?.id || '').trim();
         if (!id) continue;
         const shareInstance = shareRewardInstances.find(entry => entry.activityId === id);
-        const placeholder = pendingContent.activities.find(entry => entry.activityIds.includes(id));
+        const placeholder = sweetPotatoActivity.activityIds.includes(id)
+            ? sweetPotatoActivity
+            : pendingContent.activities.find(entry => entry.activityIds.includes(id));
         const name = shareInstance?.title || String(window?.name || '').trim() || placeholder?.name || `活动 ${id}`;
         const startTime = Number(window?.beginTime) || 0;
         const endTime = Number(window?.endTime) || 0;

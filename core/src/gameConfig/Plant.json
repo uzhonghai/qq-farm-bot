@@ -1540,6 +1540,18 @@
     "mutant_group_ids": "3001;1"
   },
   {
+    "id": 1020307,
+    "name": "红薯",
+    "fruit": {
+      "id": 40307,
+      "count": null
+    },
+    "auto_sell": false,
+    "seed_id": 20307,
+    "grow_phases": null,
+    "size": null
+  },
+  {
     "id": 1020308,
     "mutant_effect_plant": null,
     "name": "核桃",
