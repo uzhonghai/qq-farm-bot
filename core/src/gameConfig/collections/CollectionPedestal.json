@@ -54,5 +54,21 @@
     "category": "1",
     "icon_res": "gui/texture/collectDisplayDetail/img_collect_display_10/spriteFrame",
     "spine_res": "spine/v2/collection_stand/zhenpin/610303/610303"
+  },
+  {
+    "pedestal_id": 610211,
+    "is_default": 0,
+    "category": 1,
+    "icon_res": "gui/texture/collectDisplayDetail/img_collect_display_610211/spriteFrame",
+    "spine_res": "spine/v2/collection_stand/xiyou/610211/610211",
+    "offsetY": null
+  },
+  {
+    "pedestal_id": 610312,
+    "is_default": 0,
+    "category": 1,
+    "icon_res": "gui/texture/collectDisplayDetail/img_collect_display_610312/spriteFrame",
+    "spine_res": "spine/v2/collection_stand/zhenpin/610312/610312",
+    "offsetY": 20
   }
 ]

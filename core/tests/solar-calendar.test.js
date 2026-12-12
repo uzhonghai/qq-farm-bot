@@ -84,6 +84,27 @@ test('calendar omits answer hints when the configured index is missing or invali
         entry.answer_index = original;
     }
 });
+
+test('new winter events have official quiz text without assuming a quarter or claim eligibility', async () => {
+    const h = harness();
+    h.event.window_status = 1;
+    const winter = [
+        [406, '冬至', 'A.汤圆'],
+        [407, '小寒', 'A.梅花'],
+        [408, '腊八', 'A.腊八粥'],
+        [409, '大寒', 'B.最后一个'],
+    ];
+    for (const [id, name, correctOption] of winter) {
+        h.event.id = id;
+        const state = await h.service.getSolarCalendar();
+        const [event] = state.events;
+        assert.equal(event.name, name);
+        assert.equal(event.options[event.answerIndex], correctOption);
+        assert.equal(event.canClaim, false);
+        assert.equal(event.canAnswer, false);
+        assert.deepEqual(state.seasons[0].eventIds, [401]);
+    }
+});
 test('calendar serializes claims and retains the actual reward if refresh fails', async () => {
     const h = harness(); h.failRefresh();
     const reply = await h.service.operateSolarCalendar('claim', { id: 401 });

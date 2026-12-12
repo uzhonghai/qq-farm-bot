@@ -3,7 +3,6 @@ export {};
  * 种植引擎 - 种植策略、种子选择、自动种植、按配置施肥
  */
 
-const protobuf = require('protobufjs');
 const { performance } = require('node:perf_hooks');
 const { getPlantNameBySeedId, formatGrowTime, getPlantGrowTime, getAllSeeds, getPlantBySeedId } = require('../../config/gameConfig');
 const { getPreferredSeed, getAutomation, getPlantingStrategy, getBagSeedPriority, getBagSeedMultiLandReservationEnabled, getBagSeedLandTypes, getBagSeedFallbackStrategy, getPlantDelaySeconds } = require('../../models/store');
@@ -14,7 +13,7 @@ const { getPlantRankings } = require('../analytics');
 const { recordOperation } = require('../stats');
 const { getBagSeeds } = require('../warehouse');
 const { getCareerInfoOrNull } = require('../career');
-const { getAllLands, buyGoods, removePlant, fertilizeOne, decodeChangedLands } = require('./api');
+const { getAllLands, buyGoods, removePlant, fertilizeOne, decodeChangedLands, encodePlantRequest } = require('./api');
 const { isRipeningOnlyMode, runRipeningFertilizer } = require('./ripening');
 const {
     selectFutureLayoutReservation,
@@ -139,7 +138,7 @@ async function plantSeeds(seedId: number | string, landIds: number[], options: {
         let resolvedMasterId = 0;
         let resolvedOccupiedIds: number[] = [];
         try {
-            const body = encodePlantRequest(seedId, layout.landIds);
+            const body = encodePlantRequest(seedId, layout.landIds, true);
             const { body: replyBody } = await sendMsgAsync('gamepb.plantpb.PlantService', 'Plant', body);
             pacing.lastPlantAt = performance.now();
             rpcSucceeded = true;
@@ -206,19 +205,6 @@ async function plantSeeds(seedId: number | string, landIds: number[], options: {
         reservedLandIds: [...reservedLandIds],
         uncertain,
     };
-}
-
-function encodePlantRequest(seedId: number | string, landIds: number[]): Uint8Array {
-    const writer = protobuf.Writer.create();
-    const itemWriter = writer.uint32(18).fork();
-    itemWriter.uint32(8).int64(seedId);
-    const idsWriter = itemWriter.uint32(18).fork();
-    for (const id of landIds) {
-        idsWriter.int64(id);
-    }
-    idsWriter.ldelim();
-    itemWriter.ldelim();
-    return writer.finish();
 }
 
 const PLANTING_STRATEGY_LABELS: Record<string, string> = {

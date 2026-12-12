@@ -11,10 +11,11 @@ export const RANCH_AUTOMATION_DEFAULTS = {
     ranch_activate_shed: true,
     ranch_upgrade: true,
     ranch_sell: true,
-    // 旧总开关仅用于兼容旧配置；运行时分别检查两种货币开关。
+    // 旧总开关仅用于兼容原有的化肥兑换配置。
     ranch_market_organic: true,
     ranch_market_organic_poop: true,
     ranch_market_organic_pinecone: true,
+    ranch_market_gold_pinecone: false,
     ranch_grass: true,
     ranch_grass_buy: true,
     ranch_grass_threshold_percent: 20,
@@ -94,13 +95,14 @@ export const RANCH_MARKET_SWITCH_BY_CURRENCY = {
     7002: 'ranch_market_organic_poop',
     1008: 'ranch_market_organic_pinecone',
 } as const;
-export const RANCH_MARKET_SWITCH_KEYS = Object.values(RANCH_MARKET_SWITCH_BY_CURRENCY);
+const RANCH_MARKET_ORGANIC_SWITCH_KEYS = Object.values(RANCH_MARKET_SWITCH_BY_CURRENCY);
+export const RANCH_MARKET_SWITCH_KEYS = [...RANCH_MARKET_ORGANIC_SWITCH_KEYS, 'ranch_market_gold_pinecone'] as const;
 
 /** 旧配置的总开关只填充缺失的新字段，已明确设置的独立开关优先。 */
 export function migrateRanchMarketAutomation(input: Record<string, any>): Record<string, any> {
     const result = { ...input };
     if (typeof result.ranch_market_organic === 'boolean') {
-        for (const key of RANCH_MARKET_SWITCH_KEYS) {
+        for (const key of RANCH_MARKET_ORGANIC_SWITCH_KEYS) {
             if (result[key] === undefined) result[key] = result.ranch_market_organic;
         }
     }
@@ -108,5 +110,10 @@ export function migrateRanchMarketAutomation(input: Record<string, any>): Record
 }
 
 export function isRanchMarketEnabled(input: Partial<RanchAutomationConfig>): boolean {
-    return RANCH_MARKET_SWITCH_KEYS.some(key => (input[key] ?? input.ranch_market_organic) === true);
+    return isRanchMarketCurrencyEnabled(input, 7002) || isRanchMarketCurrencyEnabled(input, 1008);
+}
+
+export function isRanchMarketCurrencyEnabled(input: Partial<RanchAutomationConfig>, id: 7002 | 1008): boolean {
+    return (input[RANCH_MARKET_SWITCH_BY_CURRENCY[id]] ?? input.ranch_market_organic) === true
+        || (id === 1008 && input.ranch_market_gold_pinecone === true);
 }

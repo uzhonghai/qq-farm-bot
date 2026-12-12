@@ -303,11 +303,13 @@ message PlantItem {
 message PlantRequest {
     map<int64, int64> land_and_seed = 1;   // land_id -> seed_id (旧版)
     repeated PlantItem items = 2;          // 新版: 按种子分组种植
+    bool is_one_key = 3;                   // 一键种植：官方对每个布局分别发送带标记的请求
 }
 
 message PlantReply {
     repeated LandInfo land = 1;
     repeated OperationLimit operation_limits = 2;
+    bool is_one_key = 4;
 }
 
 // --- 移除植物 ---

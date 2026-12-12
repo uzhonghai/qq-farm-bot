@@ -238,11 +238,11 @@ export async function helpFarming(friendGid: number, landIds: number[], stopWhen
     }
 }
 
-export async function stealHarvest(friendGid: number, landIds: number[]): Promise<void> {
+export async function stealHarvest(friendGid: number, landIds: number[], isAll: boolean = true): Promise<void> {
     const body: Uint8Array = types.HarvestRequest.encode(types.HarvestRequest.create({
         land_ids: landIds,
         host_gid: toLong(friendGid),
-        is_all: true,
+        is_all: isAll,
     })).finish();
     const { body: replyBody } = await sendMsgAsync('gamepb.plantpb.PlantService', 'Harvest', body);
     const reply: any = types.HarvestReply.decode(replyBody);

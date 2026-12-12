@@ -40,6 +40,37 @@ test('switching mall tabs or accounts clears stale catalog and ignores delayed r
   assert.equal(value.mall.marker, 'b')
 })
 
+test('rare shop checkout submits the captured shelf version with the full-pack quote', async (t) => {
+  const price = { id: 1001, count: 140000, balance: 300000 }
+  const rewards = [{ id: 20516, count: 7, name: '狗尾草种子' }]
+  const goods = { id: 3, price, rewards, purchasable: true }
+  const catalog = { shopId: 8, slotType: 0, rotationId: 2, nextRefreshAt: 1796918400000, currencies: [], goods: [goods] }
+  const updated = { ...catalog, goods: [{ ...goods, purchaseStatus: 'sold_out', purchasable: false }] }
+  const { value } = store(t, 'commerce', {
+    get: async (url) => {
+      assert.equal(url, '/api/rare-shop')
+      return { data: { ok: true, data: catalog } }
+    },
+    post: async (url, payload, options) => {
+      assert.equal(url, '/api/rare-shop/purchase')
+      assert.equal(options.headers['x-account-id'], 'a')
+      assert.equal(payload.goodsId, 3)
+      assert.equal(payload.count, 1)
+      assert.deepEqual(payload.expectedOffer, {
+        rotationId: catalog.rotationId,
+        nextRefreshAt: catalog.nextRefreshAt,
+        price: { id: 1001, count: 140000 },
+        rewards: [{ id: 20516, count: 7 }],
+      })
+      return { data: { ok: true, data: { catalog: updated, purchase: { rewards } } } }
+    },
+  })
+  await value.fetchMall('a', 1, 'rare')
+  assert.equal(await value.purchaseMall('a', value.mall.goods[0], 1), true)
+  assert.equal(value.mall.goods[0].purchaseStatus, 'sold_out')
+  assert.match(value.notice, /狗尾草种子 x7/)
+})
+
 test('switching between merchant and mall ignores delayed replies and clears inactive loading', async (t) => {
   const requests = []
   const { value } = store(t, 'commerce', { get: url => new Promise(resolve => requests.push({ url, resolve })) })
@@ -97,12 +128,13 @@ test('mall actions distinguish stock, entitlement and current currency balances'
   assert.equal(action({ ...goods, price: { id: 1002, name: '点券', count: 42, balance: 13756 } }).enabled, true)
   assert.equal(action({ ...goods, price: { ...goods.price, balance: 4 } }).label, '余额不足')
   assert.equal(action({ ...goods, price: { ...goods.price, balance: null } }).label, '余额未确认')
-  for (const [purchaseStatus, label] of [['sold_out', '售罄'], ['svip_required', 'SVIP 限定'], ['owned', '已拥有'], ['ad_required', '广告领取'], ['share_required', '需先分享'], ['unavailable', '暂不可购买']]) {
+  for (const [purchaseStatus, label] of [['sold_out', '售罄'], ['svip_required', 'SVIP 限定'], ['owned', '已拥有'], ['ad_required', '游戏内看广告'], ['share_required', '需先分享'], ['unavailable', '暂不可购买']]) {
     const result = action({ ...goods, purchaseStatus, purchasable: false })
     assert.equal(result.label, label)
     assert.equal(result.enabled, false)
   }
   assert.equal(action({ ...goods, isFree: true, purchaseStatus: 'sold_out', purchasable: false }).label, '已领取')
+  assert.equal(action({ ...goods, requiresAd: true, purchaseStatus: 'sold_out', purchasable: false }).label, '已领取')
   assert.equal(action({ ...goods, purchaseStatus: undefined, limit: { remaining: 0 } }).label, '售罄')
   assert.equal(action(goods, { isSvip: false, remainingDays: 0 }).enabled, false)
 })

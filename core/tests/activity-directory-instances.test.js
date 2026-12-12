@@ -18,3 +18,16 @@ test('milk tea and identically named share reward instances keep independent dir
         assert.equal(instance.detailTarget, 'happy');
     }
 });
+
+test('Sichuan directory connects the confirmed group and child IDs to the catalog', () => {
+    const windows = [
+        { id: '2026122501', name: '川蜀纪行', beginTime: 1796954400, endTime: 1799510399 },
+        { id: '2026122500', name: '川蜀纪行', beginTime: 1796954400, endTime: 1799510399 },
+        { id: '2027100100', name: '川蜀纪行', beginTime: 1822320000, endTime: 1822406400 },
+    ];
+    const directory = buildActivityDirectory(windows, null, null, null, null);
+    const current = directory.find(entry => entry.id === '2026122500');
+    assert.deepEqual(current.activityIds, ['2026122501', '2026122500']);
+    assert.equal(current.detailTarget, 'sichuan');
+    assert.equal(directory.find(entry => entry.id === '2027100100').detailTarget, null);
+});

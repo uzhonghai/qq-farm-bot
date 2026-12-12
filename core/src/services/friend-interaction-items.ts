@@ -24,7 +24,10 @@ const { getBag, getBagItems } = require('./warehouse');
 const SPECIAL_INTERACTION_TYPE = 'additemuseitem';
 const MAX_BATCH_LANDS = 48;
 const MAX_SIGNED_INT64 = 9223372036854775807n;
-const FRIEND_FARM_ITEM_IDS: Set<number> = new Set([5005]);
+const FRIEND_FARM_ITEM_IDS: Set<number> = new Set([
+    5005, // 青蛙使坏瓶
+    6011, // 小兔子
+]);
 
 /**
  * 可以对自己农场使用的互动道具白名单。
@@ -227,8 +230,8 @@ async function collectInteractionInventory(
     return buildInteractionInventory(predicate, targetKind, getBagItems(bagReply), baseContext);
 }
 
-async function getFriendInteractionItems(): Promise<any> {
-    const bagReply = await getBag();
+async function getFriendInteractionItems(options: { fresh?: boolean } = {}): Promise<any> {
+    const bagReply = await getBag(options);
     const baseContext = await getSellConditionContext();
     const bagItems = getBagItems(bagReply);
     const landInventory = buildInteractionInventory(isFriendLandInteractionMetadata, 'land', bagItems, baseContext);
@@ -629,26 +632,29 @@ async function performFriendFarmInteractionItem(friendGidInput: unknown, itemIdI
             throw businessError('FRIEND_INTERACTION_HOST_MISMATCH', '进入的好友农场与所选 GID 不一致');
         }
         await sendFriendFarmItemUse(itemId, stack, friendGid);
-        const itemName = String(info.name || `物品${itemId}`);
-        return {
-            hostGid: friendGid,
-            ownerName: String(enterReply?.basic?.remark || enterReply?.basic?.name || `GID:${friendGid}`),
-            itemId: String(itemId),
-            itemName,
-            targetKind: 'farm',
-            protocol: 'item-use',
-            requestedLandIds: [],
-            usedLandIds: [],
-            failedLandIds: [],
-            successCount: 1,
-            failureCount: 0,
-            results: [{ landId: '', ok: true, code: '', message: `已在好友农场使用${itemName}` }],
-            items: (await getFriendInteractionItems()).items,
-            message: `已在好友农场使用 1 个${itemName}`,
-        };
     } finally {
         await leaveFriendFarm(friendGidNumber);
     }
+
+    const inventory = await getFriendInteractionItems({ fresh: true }).catch(() => null);
+    const itemName = String(info.name || `物品${itemId}`);
+    return {
+        hostGid: friendGid,
+        ownerName: String(enterReply?.basic?.remark || enterReply?.basic?.name || `GID:${friendGid}`),
+        itemId: String(itemId),
+        itemName,
+        targetKind: 'farm',
+        protocol: 'item-use',
+        requestedLandIds: [],
+        usedLandIds: [],
+        failedLandIds: [],
+        successCount: 1,
+        failureCount: 0,
+        results: [{ landId: '', ok: true, code: '', message: `已在好友农场使用${itemName}` }],
+        items: inventory?.items ?? null,
+        refreshRequired: inventory === null,
+        message: `已在好友农场使用 1 个${itemName}`,
+    };
 }
 
 function currentAccountGid(): string {

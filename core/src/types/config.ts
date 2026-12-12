@@ -1,4 +1,5 @@
 import type { NotificationTypes } from '../config/notification-types';
+import type { PetTravelAutomationConfig } from '../config/pet-travel';
 import type { RanchAutomationConfig } from '../config/ranch-automation';
 export {};
 export type PlantingStrategy =
@@ -25,10 +26,12 @@ export interface AutomationConfig extends RanchAutomationConfig {
   friend_auto_accept: boolean;
   friend_help_exp_limit: boolean;
   friend_steal: boolean;
+  friend_steal_golden_only: boolean;
   friend_help: boolean;
   friend_bad: boolean;
   friend_help_protect_dog_ignore_exp_limit: boolean;
   task: boolean;
+  pet_travel: PetTravelAutomationConfig;
   fertilizer_gift: boolean;
   fertilizer_buy_organic: boolean;
   fertilizer_buy_normal: boolean;

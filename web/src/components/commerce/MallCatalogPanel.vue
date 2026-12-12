@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MallGoodsDto } from '@/stores/commerce'
+import type { FarmShop, MallGoodsDto } from '@/stores/commerce'
 import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -13,9 +13,9 @@ import { useCommerceStore } from '@/stores/commerce'
 import { useToastStore } from '@/stores/toast'
 import { getMallLimitLabel, getMallPurchaseAction } from '@/utils/mall-purchase'
 
-type FilterKey = 'all' | 'free' | 'discount' | 'fertilizer' | 'pet' | 'activity'
+type FilterKey = 'all' | 'free' | 'ad' | 'discount' | 'fertilizer' | 'pet' | 'activity'
 
-const { slotType, propsShop = false } = defineProps<{ slotType: 1 | 4 | 5, propsShop?: boolean }>()
+const { slotType, shop } = defineProps<{ slotType: 1 | 4 | 5, shop?: FarmShop }>()
 
 const accountStore = useAccountStore()
 const commerceStore = useCommerceStore()
@@ -37,7 +37,11 @@ const filters = computed<Array<{ key: FilterKey, label: string }>>(() => {
     { key: 'free', label: '免费' },
     { key: 'discount', label: '折扣' },
   ]
-  if (!propsShop) {
+  if (shop === 'rare')
+    return entries.filter(entry => entry.key === 'all')
+  if (!shop) {
+    if (slotType === 1)
+      entries.push({ key: 'ad', label: '广告奖励' })
     entries.push(
       { key: 'fertilizer', label: '化肥' },
       { key: 'pet', label: '狗粮' },
@@ -54,7 +58,9 @@ const filteredGoods = computed(() => {
     if (keyword && !names.includes(keyword) && !String(goods.id).includes(keyword))
       return false
     if (filter.value === 'free')
-      return goods.isFree
+      return goods.isFree && !goods.requiresAd
+    if (filter.value === 'ad')
+      return goods.requiresAd === true
     if (filter.value === 'discount')
       return goods.isDiscounted || !!goods.discountText
     if (filter.value === 'fertilizer')
@@ -81,7 +87,7 @@ function formatDuration(seconds: number) {
 const shopStatus = computed(() => {
   if (!mall.value)
     return ''
-  if (propsShop)
+  if (shop === 'props' || (shop === 'rare' && !mall.value.refreshCountdown))
     return ''
   if (slotType === 4 && mall.value.membership) {
     return mall.value.membership.isSvip
@@ -90,8 +96,12 @@ const shopStatus = computed(() => {
   }
   const refreshAt = mall.value.serverTime + mall.value.refreshCountdown * 1000
   const seconds = Math.max(0, Math.floor((refreshAt - clock.value) / 1000))
+  if (shop === 'rare' && seconds === 0)
+    return '请重新读取本轮商品'
   return `${formatDuration(seconds)}后刷新`
 })
+
+const rareRefreshOptions = computed(() => (mall.value?.refreshOptions || []).filter(option => option.type === 1 || option.type === 2))
 
 const currencies = computed(() => (mall.value?.currencies || []).map(currency => ({
   id: currency.id,
@@ -106,7 +116,9 @@ function rewardSummary(goods: MallGoodsDto) {
 }
 
 function limitLabel(goods: MallGoodsDto) {
-  return propsShop ? '限购' : getMallLimitLabel(goods.limit?.type)
+  if (shop === 'rare')
+    return '本轮限购'
+  return shop === 'props' ? '限购' : getMallLimitLabel(goods.limit?.type)
 }
 
 // 只有一种奖励且与商品同名时，名称已经说明内容，只补数量。
@@ -123,7 +135,7 @@ function discountRemaining(goods: MallGoodsDto) {
 }
 
 function load() {
-  commerceStore.fetchMall(String(currentAccountId.value || ''), slotType, propsShop)
+  commerceStore.fetchMall(String(currentAccountId.value || ''), slotType, shop)
 }
 
 function choose(goods: MallGoodsDto) {
@@ -137,7 +149,7 @@ async function purchase(count: number) {
   const goods = selected.value
   const succeeded = await commerceStore.purchaseMall(String(currentAccountId.value || ''), goods, count)
   if (succeeded) {
-    toast.success(`购买成功：${goods.name} x${count}`)
+    toast.success(shop === 'rare' && notice.value ? notice.value : `购买成功：${goods.name} x${count}`)
     selected.value = null
   }
   else {
@@ -145,7 +157,7 @@ async function purchase(count: number) {
   }
 }
 
-watch(() => [slotType, propsShop], () => {
+watch(() => [slotType, shop], () => {
   selected.value = null
   filter.value = 'all'
   load()
@@ -175,10 +187,18 @@ onUnmounted(() => {
       :status-tone="slotType === 4 && mall?.membership?.isSvip ? 'violet' : 'muted'"
       :currencies="currencies"
       :loading="mallLoading"
-      :disabled="!currentAccountId"
-      refresh-label="刷新商城"
+      :disabled="!currentAccountId || purchasingGoodsId !== null"
+      :refresh-label="shop === 'rare' ? '重新读取稀有商店' : '刷新商城'"
       @refresh="load"
     />
+
+    <div v-if="shop === 'rare' && mall?.shopId === 8" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ui-muted)]">
+      <span v-for="option in rareRefreshOptions" :key="option.type">
+        {{ option.type === 1 ? '广告刷新' : '钻石刷新' }} {{ option.remaining }}/{{ option.limit }}
+        <template v-if="option.cost">（{{ option.cost.count }}{{ option.cost.name }}）</template>
+      </span>
+      <span>手动补货请在小程序内操作</span>
+    </div>
 
     <div v-if="(error && mall) || notice" class="shop-message" :class="{ 'is-success': !!notice && !error }" role="status">
       <span>{{ error || notice }}</span>
@@ -188,7 +208,7 @@ onUnmounted(() => {
     </div>
 
     <section v-if="mall" class="mall-filters" aria-label="商品筛选">
-      <div class="mall-filters__chips" role="group" aria-label="商品分类">
+      <div v-if="shop !== 'rare'" class="mall-filters__chips" role="group" aria-label="商品分类">
         <NButton
           v-for="entry in filters"
           :key="entry.key"
@@ -233,6 +253,7 @@ onUnmounted(() => {
             <h3 class="goods-card__name" :title="`${goods.name} #${goods.id}`">
               {{ goods.name }}
             </h3>
+            <span v-if="goods.recommended" class="goods-tag">推荐</span>
             <span v-if="!goods.isFree && goods.discountText" class="goods-tag">{{ goods.discountText }}</span>
           </div>
           <div v-if="isSingleReward(goods)" class="goods-card__single">
@@ -255,7 +276,8 @@ onUnmounted(() => {
 
         <div class="goods-card__buy">
           <div class="goods-price">
-            <strong v-if="goods.isFree" class="goods-price__free">免费</strong>
+            <strong v-if="goods.requiresAd">激励视频</strong>
+            <strong v-else-if="goods.isFree" class="goods-price__free">免费</strong>
             <template v-else>
               <CommerceItemImage :src="goods.price.image" :alt="goods.price.name" size="sm" />
               <strong :title="goods.price.name">{{ goods.price.count.toLocaleString() }}</strong>

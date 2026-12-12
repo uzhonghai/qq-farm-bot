@@ -158,7 +158,8 @@ test('unlimited flag fallback never skips balance or special purchase restrictio
   const limited=harness({...options,transformGoods:goods=>goods.map(g=>Number(g.goods_id)===1007?Object.assign(g,flags):g)});
   const product=(await limited.service.getMallCatalog(1)).goods.find(g=>g.id===1007);
   assert.equal(product.purchaseStatus,status);assert.equal(product.purchasable,false);
-  await assert.rejects(limited.service.purchaseMallProduct(1007,1,1),e=>e.code==='GOODS_UNAVAILABLE');
+  assert.equal(product.requiresAd,status==='ad_required');
+  await assert.rejects(limited.service.purchaseMallProduct(1007,1,1),e=>e.code==='GOODS_UNAVAILABLE' && e.message===product.unavailableReason);
   assert.equal(limited.bought.length,0);
  }
 });

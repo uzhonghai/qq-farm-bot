@@ -19,6 +19,7 @@ import MugePage from './activity-center/MugePage.vue'
 import PetDiaryPage from './activity-center/PetDiaryPage.vue'
 import QingMeiActivityPage from './activity-center/QingMeiActivityPage.vue'
 import QixiActivityPage from './activity-center/QixiActivityPage.vue'
+import SichuanActivityPage from './activity-center/SichuanActivityPage.vue'
 import StellarActivityPage from './activity-center/StellarActivityPage.vue'
 import SweetPotatoPage from './activity-center/SweetPotatoPage.vue'
 import WeatherActivityPage from './activity-center/WeatherActivityPage.vue'
@@ -32,6 +33,7 @@ const friendStore = useFriendStore()
 const { currentAccountId } = storeToRefs(accountStore)
 const { season, shop, solarTerms, constellation, notice, actionError } = storeToRefs(activityStore)
 const selectedActivity = ref<ActivityGameplayKey | null>(null)
+const selectedSichuanActivity = ref<ActivityDirectoryItemDto | null>(null)
 const selectedInstanceId = ref('')
 const appStore = useAppStore()
 watch(selectedActivity, (value) => {
@@ -52,6 +54,10 @@ async function openActivity(activity: ActivityDirectoryItemDto) {
     stellarEntryTab.value = gameplay.entryTab as ActivityTab
 
   selectedActivity.value = gameplay.module.key
+  if (gameplay.module.key === 'sichuan') {
+    selectedSichuanActivity.value = activity
+    return
+  }
   selectedInstanceId.value = activity.instanceId || activity.activityIds.find(id => ['2026092501', '2026110104'].includes(id)) || ''
   if (['pet', 'wish', 'happy', 'milk', 'muge', 'sweet-potato'].includes(gameplay.module.key))
     return
@@ -128,6 +134,7 @@ onUnmounted(() => {
   />
   <MugePage v-else-if="selectedActivity === 'muge'" @back="goBack" />
   <SweetPotatoPage v-else-if="selectedActivity === 'sweet-potato'" @back="goBack" />
+  <SichuanActivityPage v-else-if="selectedActivity === 'sichuan' && selectedSichuanActivity" :activity="selectedSichuanActivity" @back="goBack" />
   <MilkTeaPage v-else-if="selectedActivity === 'milk'" @back="goBack" />
   <ShareRewardActivity v-else-if="selectedActivity === 'happy'" :activity-id="selectedInstanceId" @back="goBack" />
   <AutumnActivityPage

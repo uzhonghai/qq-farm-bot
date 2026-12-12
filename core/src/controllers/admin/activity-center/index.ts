@@ -13,6 +13,8 @@ import { mountPetDiaryRoutes } from './pet-diary-routes';
 function mountActivityCenterRoutes(app: Application, ctx: AdminContext): void {
     const routes = createActivityRouteContext(app, ctx);
     mountActivityOverviewRoutes(routes);
+    routes.mountGet('/api/activity-center/sichuan', 'getSichuanActivity');
+    app.post('/api/activity-center/sichuan/claim', routes.withAccount(accountId => ctx.provider.claimSichuanRewards(accountId)));
     mountSweetPotatoRoutes(routes);
     mountStellarActivityRoutes(routes);
     mountQingMeiActivityRoutes(routes);

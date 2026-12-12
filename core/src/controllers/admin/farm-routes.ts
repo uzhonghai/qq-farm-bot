@@ -2,6 +2,7 @@ import type { Application, Request, Response } from 'express';
 import type { AdminContext } from './context';
 import type { FriendStealAnalysis, StealAnalysisOverview, StealAnalysisRange, StealHistoryFilters, StealHistoryPage } from '../../types/steal-history';
 import { parseStealHistoryCursor } from '../../services/steal-history-store';
+import { createActivityRouteContext } from './activity-center/context';
 export {};
 
 /**
@@ -454,6 +455,17 @@ function mountFarmRoutes(app: Application, ctx: AdminContext): void {
             handleApiError(res, e);
         }
     });
+
+    const petTravelRoutes = createActivityRouteContext(app, ctx);
+    petTravelRoutes.mountGet('/api/pets/travel', 'getPetTravel');
+    petTravelRoutes.mountGet('/api/pets/travel/companions', 'getTravelCompanions');
+    app.post('/api/pets/travel/companions/:action', petTravelRoutes.withAccount((accountId, req) => (
+        ctx.provider.operateTravelCompanions(accountId, req.params.action, req.body ?? {})
+    )));
+    petTravelRoutes.mountGet('/api/pets/travel/postcard-inbox', 'getPostcardInbox');
+    app.post('/api/pets/travel/:action', petTravelRoutes.withAccount((accountId, req) => (
+        ctx.provider.operatePetTravel(accountId, req.params.action, req.body ?? {})
+    )));
 
     // API: 宠物技能静态文案。真实点击技能图标不会发起独立 RPC。
     app.get('/api/pets/skills', (_req: Request, res: Response) => {

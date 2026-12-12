@@ -79,7 +79,7 @@ function limitDto(limit: any): any {
 function mallAvailability(goods: any, limit: any, slotType: number): { status: string; reason: string } {
     if (goods?.is_owned) return { status: 'owned', reason: '已拥有该商品' };
     if (limit?.remaining === 0) {
-        return { status: 'sold_out', reason: goods?.is_free ? '奖励已领取' : '商品已售罄，已达到限购上限' };
+        return { status: 'sold_out', reason: goods?.is_free || goods?.ad_only ? '奖励已领取' : '商品已售罄，已达到限购上限' };
     }
     if (goods?.ad_only) return { status: 'ad_required', reason: '请在游戏内观看广告领取' };
     if (goods?.share?.share_only && toNum(goods.share.share_status) !== 2) {
@@ -117,6 +117,7 @@ function mallGoodsDto(goods: any, balances: Record<string, number>, slotType: nu
         price: { ...price, balance },
         originalPrice: promotionActive ? originalPrice : null,
         isFree,
+        requiresAd: goods?.ad_only === true,
         limit,
         isLimited: !!limit,
         productType: toNum(goods?.product_type),
@@ -177,7 +178,7 @@ async function purchaseMallProduct(goodsIdInput: unknown, countInput: unknown, s
         const goods = before.goods.find((entry: any) => entry.id === goodsId);
         if (!goods) throw businessError('GOODS_NOT_FOUND', 'Mall goods not found');
         if (goods.purchaseStatus === 'sold_out') throw businessError('GOODS_SOLD_OUT', goods.unavailableReason);
-        if (!goods.purchasable) throw businessError('GOODS_UNAVAILABLE', 'Mall goods is unavailable');
+        if (!goods.purchasable) throw businessError('GOODS_UNAVAILABLE', goods.unavailableReason || '商品当前不可购买');
         if (expectedPrice && (Number(expectedPrice.id) !== goods.price.id || Number(expectedPrice.count) !== goods.price.count)) {
             throw businessError('MALL_PRICE_CHANGED', '商品价格已变化，请刷新商城后重新确认');
         }
@@ -213,6 +214,108 @@ async function purchaseMallProduct(goodsIdInput: unknown, countInput: unknown, s
 
 // ShopService 4 is the official 道具 tab; MallService slot 4 is SVIP.
 const PROPS_SHOP_ID = 4;
+const RARE_SHOP_ID = 8;
+
+async function getRareShop(): Promise<any> {
+    const { sendMsgAsync } = require('../utils/network');
+    const { types } = require('../utils/proto');
+    const body = types.RefreshShopInfoRequest.encode({ shop_id: RARE_SHOP_ID }).finish();
+    const { body: replyBody } = await sendMsgAsync('gamepb.shoppb.ShopService', 'RefreshShopInfo', body);
+    const reply = types.RefreshShopInfoReply.decode(replyBody);
+    const now = getServerTimeSec();
+    const rotationId = toNum(reply.version);
+    const nextRefreshAt = toNum(reply.state?.next_refresh_time) * 1000;
+    const refreshOptions = reply.refresh_options.map((option: any) => {
+        const limit = Math.max(0, toNum(option.limit_count));
+        return {
+            type: toNum(option.type),
+            remaining: Math.max(0, limit - toNum(option.used_count)),
+            limit,
+            cost: option.cost?.id ? itemDto(option.cost) : null,
+        };
+    });
+    const currencyIds = [...new Set<number>([
+        ...reply.goods.map((good: any) => toNum(good.currency_id)),
+        ...refreshOptions.map((option: any) => option.cost?.id || 0),
+    ])].filter(id => id > 0);
+    const balances = await currencyBalances(currencyIds);
+    return {
+        shopId: RARE_SHOP_ID,
+        slotType: 0,
+        subSlotType: 0,
+        rotationId,
+        nextRefreshAt,
+        serverTime: now * 1000,
+        refreshCountdown: Math.max(0, nextRefreshAt / 1000 - now),
+        refreshOptions,
+        currencies: currencyIds.map(id => ({ ...itemDto({ id, count: balances[id] || 0 }), balanceKnown: Object.hasOwn(balances, id) })),
+        goods: reply.goods.map((good: any) => {
+            const remaining = toNum(good.remaining_count);
+            const count = toNum(good.item_count);
+            const reward = itemDto({ id: good.item_id, count });
+            const price = itemDto({ id: good.currency_id, count: toNum(good.price) * count });
+            const soldOut = remaining === 0;
+            const valid = rotationId > 0 && nextRefreshAt > now * 1000 && toNum(good.slot) > 0
+                && remaining === count && Number.isSafeInteger(count) && count > 0 && reward.id > 0
+                && price.id > 0 && Number.isSafeInteger(price.count) && toNum(good.price) >= 0;
+            const discount = Number(good.discount_fold);
+            const discountText = discount > 0 && discount < 10 ? `${discount}折` : '';
+            return {
+                id: toNum(good.slot), name: reward.name, type: RARE_SHOP_ID,
+                rewards: [reward], price: { ...price, balance: balances[price.id] ?? null },
+                isFree: price.id > 0 && price.count === 0,
+                limit: { type: 0, bought: soldOut ? 1 : 0, max: 1, remaining: soldOut ? 0 : 1 },
+                isLimited: true,
+                recommended: good.recommended === true,
+                discountText, isDiscounted: !!discountText, discountEndTime: 0,
+                purchaseStatus: soldOut ? 'sold_out' : valid ? 'available' : 'unavailable',
+                unavailableReason: soldOut ? '商品已售罄' : valid ? '' : '本轮商品或报价已变更，请重新读取',
+                available: valid, purchasable: valid,
+            };
+        }),
+    };
+}
+
+async function purchaseRareShop(goodsIdInput: unknown, countInput: unknown, expectedOffer: any): Promise<any> {
+    const slot = positiveInteger(goodsIdInput, 'INVALID_GOODS_ID', 'goodsId');
+    if (positiveInteger(countInput, 'INVALID_PURCHASE_COUNT', 'count') !== 1) {
+        throw businessError('PURCHASE_LIMIT_EXCEEDED', '稀有种子每次购买整份商品');
+    }
+    return serializePurchase(async () => {
+        const before = await getRareShop();
+        const goods = before.goods.find((entry: any) => entry.id === slot);
+        if (!goods) throw businessError('GOODS_NOT_FOUND', '找不到稀有商品，请重新读取');
+        if (goods.purchaseStatus === 'sold_out') throw businessError('GOODS_SOLD_OUT', goods.unavailableReason);
+        if (!goods.purchasable) throw businessError('GOODS_UNAVAILABLE', goods.unavailableReason);
+        const reward = goods.rewards[0];
+        const expectedRewards = expectedOffer?.rewards;
+        const expectedReward = Array.isArray(expectedRewards) && expectedRewards.length === 1 ? expectedRewards[0] : null;
+        if (Number(expectedOffer?.rotationId) !== before.rotationId || Number(expectedOffer?.nextRefreshAt) !== before.nextRefreshAt
+            || Number(expectedOffer?.price?.id) !== goods.price.id || Number(expectedOffer?.price?.count) !== goods.price.count
+            || Number(expectedReward?.id) !== reward.id || Number(expectedReward?.count) !== reward.count) {
+            throw businessError('SHOP_OFFER_CHANGED', '稀有商店已换货或报价已变化，请刷新后重新确认');
+        }
+        if (!goods.isFree && (goods.price.balance === null || goods.price.balance < goods.price.count)) {
+            throw businessError('INSUFFICIENT_BALANCE', `${goods.price.name}可用余额不足`);
+        }
+        const { sendMsgAsync } = require('../utils/network');
+        const { types } = require('../utils/proto');
+        const body = types.RefreshShopBuyRequest.encode({ shop_id: RARE_SHOP_ID, version: before.rotationId, slot, item_count: reward.count }).finish();
+        const { body: replyBody } = await sendMsgAsync('gamepb.shoppb.ShopService', 'RefreshShopBuy', body);
+        const reply = types.RefreshShopBuyReply.decode(replyBody);
+        const rewards = reply.get_items.map((item: any) => itemDto(item));
+        const costs = reply.cost_items.map((item: any) => itemDto(item)).filter((item: any) => item.count > 0);
+        if (toNum(reply.goods?.slot) !== slot || toNum(reply.goods?.item_id) !== reward.id
+            || rewards.length !== 1 || rewards[0].id !== reward.id || rewards[0].count !== reward.count
+            || costs.some((item: any) => item.id !== goods.price.id)
+            || costs.reduce((total: number, item: any) => total + item.count, 0) !== goods.price.count) {
+            throw businessError('SHOP_RESULT_UNCONFIRMED', '购买回包与报价不一致，请刷新确认，勿重复购买');
+        }
+        let catalog = null;
+        try { catalog = await getRareShop(); } catch {}
+        return { purchase: { goodsId: slot, count: 1, rewards }, catalog, refreshRequired: !catalog };
+    });
+}
 
 async function getPropsShop(): Promise<any> {
     const reply = await require('./farm/api').getShopInfo(PROPS_SHOP_ID);
@@ -368,6 +471,8 @@ async function purchaseMysteryOffer(npcIdInput: unknown): Promise<any> {
 }
 
 module.exports = {
+    getRareShop,
+    purchaseRareShop,
     getPropsShop,
     purchaseProps,
     getMallCatalog,

@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1.7
-
 ARG NODE_IMAGE=node:20.19.6-alpine3.21
 ARG PNPM_VERSION=10.30.2
 ARG NPM_REGISTRY=https://registry.npmjs.org/
@@ -42,7 +40,7 @@ COPY packages/session-contract ./packages/session-contract
 RUN pnpm -C packages/session-contract build
 COPY tools/record-build.cjs ./tools/
 COPY core ./core
-RUN pnpm -C core build:ts
+RUN pnpm -C core build
 
 # Production dependencies have their own cached stage and are unaffected by
 # application source changes.
@@ -87,13 +85,15 @@ COPY --from=core-builder /app/core/src/utils/tsdk.wasm ./src/utils/tsdk.wasm
 COPY --from=core-builder /app/core/src/utils/tsdk-wx.wasm ./src/utils/tsdk-wx.wasm
 COPY --from=web-builder /app/web/dist ../web/dist
 
-RUN chmod -R 755 data
+RUN test -s dist/config/runtime-paths.js \
+    && test -s dist/session/host.js \
+    && chmod -R 755 data
 
 VOLUME ["/app/core/data"]
 
 EXPOSE 3007
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD wget -q --spider http://localhost:3007/api/game-version || exit 1
+    CMD wget -q --spider http://127.0.0.1:3007/api/game-version || exit 1
 
 CMD ["node", "client.js"]

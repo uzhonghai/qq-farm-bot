@@ -188,6 +188,33 @@ pnpm -C core exec tsx ../tools/analyze-keepalive-capture.js "D:\path\to\captures
 
 脚本会严格比较完整握手中的非敏感参数、Login/Heartbeat 版本、Heartbeat wire 字段、25 秒间隔和 Token 形态。报告不会包含 Code、完整 URL、原始 Token、GID 或业务消息正文，适合直接用于版本与保活回归核对。
 
+### 一键种植
+
+2026-12-09 的 QQ 小程序 1.18.0.7 实测一次播种 17 块空地，抓到 17 条
+`gamepb.plantpb.PlantService.Plant` 请求及对应成功回包。每条请求的 field 2 是一个
+`PlantItem`，其中种子 ID 为 20040，土地 ID 单独传入。请求额外携带 field 3
+`is_one_key=true`，成功回包的 field 4 同样为 true。单块土地业务请求样本
+`120708c89c011201061801` 已纳入协议测试。
+
+### 密友状态
+
+好友页的「密友」标签对 QQ 和微信账号开放，两端共用状态读取接口。以下协议样本来自 QQ。
+
+QQ 小程序 1.18.0.7 打开密友页时读取 `gamepb.closefriendpb.CloseFriendService`。
+`GetCloseFriends`、`GetCloseFriendCandidates` 和 `GetCloseFriendApplications` 的请求为空。
+`GetCloseFriendInteractions` 请求业务字节为 `0801`。测试账号四项均为空，只有
+`GetCloseFriends` 回包带 `1801`。非空回包的明细、关系写操作和帮收帮种需要符合解锁条件的样本。
+
+### 宠物游历与川蜀纪行
+
+2026-12-11 使用 QQ 小程序 `1.18.1.14`、种植 30 级账号实测。宠物页打开旅行时调用 `TravelService.GetTravelInfo`，领取见面礼调用空请求 `ClaimInitialItem`。装备一份宠物香肠后，`PlaceItem` 成功回包确认库存由 3 变为 2。宠物行程由 `dogs.states` 的状态区分，`2` 表示旅行中，此时回包提供归来时间。
+
+川蜀纪行由 `ActivityService.List` 返回活动组 `2026122500` 和子活动 `2026122501`。服务端确认开放期为上海时间 2026-12-11 10:00 至 2027-01-09 23:59:59，共 40 档。免费奖励为档位字段 5，领取状态为字段 6。官方一键领取使用 `Operate` 的操作号 `76`，响应字段 `176` 返回已领取档位和奖品。本次实测领取档位 1 并获得熊猫汤泉仓库。
+
+同游面板通过 `ListSentInvites` 读取好友名单，并用 `ListReceivedInvites` 确认是否返回邀请数据。四川图册的明信片收件箱使用 `CardBookService.GetCardInbox`，本次收到的是空回包。川蜀纪行的积分兑换比例为每钻石 10 积分，与正式客户端配置及成长基金回包字段 7 一致。归来领奖、邀请、集卡领奖、明信片赠送与兑换以及纪行付费操作已展示入口，相关提交仍待实机样本。
+
+游历出发、见面礼、同游名单和纪行领奖的脱敏样本在 [`pet-travel-sichuan-capture.json`](../core/tests/fixtures/pet-travel-sichuan-capture.json)。回归覆盖等级门槛、行囊校验、出发前后状态、同游查询、活动时间边界和领奖回执。
+
 ### 商城协议解码
 
 ```bash

@@ -78,9 +78,10 @@ export interface FriendInteractionBatchDto {
   results: FriendInteractionResultDto[]
   updatedLands?: any[]
   interactionEffects?: FriendInteractionEffectDto[]
-  items: FriendInteractionItemDto[]
+  items: FriendInteractionItemDto[] | null
   message: string
   targetKind?: 'land' | 'farm'
+  refreshRequired?: boolean
 }
 
 export const useFriendStore = defineStore('friend', () => {
@@ -666,7 +667,7 @@ export const useFriendStore = defineStore('friend', () => {
   }
 
   async function useFarmInteractionItem(accountId: string, friendId: string, itemId: string) {
-    if (!accountId || !friendId || !itemId || interactionUsePending.value)
+    if (!accountId || accountId !== accountStore.currentAccountId || !friendId || !itemId || interactionUsePending.value)
       return false
     interactionUsePending.value = true
     interactionUseError.value = ''
@@ -688,8 +689,12 @@ export const useFriendStore = defineStore('friend', () => {
         if (item && typeof item.message === 'string')
           item.message = normalizeApiErrorMessage(item.message)
       }
-      if (Array.isArray(result?.items))
-        interactionItems.value = result.items
+      if (accountId === accountStore.currentAccountId) {
+        if (Array.isArray(result.items))
+          interactionItems.value = result.items
+        else if (result.refreshRequired)
+          await fetchInteractionItems(accountId)
+      }
       return result
     }
     catch (error: any) {

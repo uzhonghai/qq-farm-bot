@@ -11,7 +11,7 @@
     "series_rarity": 1,
     "unlock_condition_ids": null,
     "wish_bonus": 10000,
-    "wish_cooldown": 86400,
+    "wish_cooldown": 172800,
     "display_order": 0,
     "category": "1"
   },
@@ -27,7 +27,7 @@
     "series_rarity": 2,
     "unlock_condition_ids": null,
     "wish_bonus": 10000,
-    "wish_cooldown": 86400,
+    "wish_cooldown": 172800,
     "display_order": 2,
     "category": "1"
   },
@@ -43,7 +43,7 @@
     "series_rarity": 3,
     "unlock_condition_ids": null,
     "wish_bonus": 10000,
-    "wish_cooldown": 86400,
+    "wish_cooldown": 172800,
     "display_order": 3,
     "category": "1"
   },
@@ -59,7 +59,7 @@
     "series_rarity": 4,
     "unlock_condition_ids": null,
     "wish_bonus": 10000,
-    "wish_cooldown": 86400,
+    "wish_cooldown": 172800,
     "display_order": 4,
     "category": "1"
   },
@@ -75,7 +75,7 @@
     "series_rarity": 2,
     "unlock_condition_ids": null,
     "wish_bonus": 10000,
-    "wish_cooldown": 86400,
+    "wish_cooldown": 172800,
     "display_order": 1,
     "category": "1"
   }

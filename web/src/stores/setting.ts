@@ -14,6 +14,7 @@ export interface AutomationConfig {
   ranch_market_organic?: boolean
   ranch_market_organic_poop?: boolean
   ranch_market_organic_pinecone?: boolean
+  ranch_market_gold_pinecone?: boolean
   ranch_grass?: boolean
   ranch_grass_buy?: boolean
   ranch_grass_threshold_percent?: number
@@ -46,12 +47,14 @@ export interface AutomationConfig {
   friend?: boolean
   friend_auto_accept?: boolean
   task?: boolean
+  pet_travel?: { enabled: boolean, dogPriority: number[], foodId: number, foodCount: number }
   sell?: boolean
   fertilizer?: string
   fertilizer_multi_season?: boolean
   fertilizer_land_types?: string[]
   fertilizer_smart_seconds?: number
   friend_steal?: boolean
+  friend_steal_golden_only?: boolean
   friend_help?: boolean
   friend_bad?: boolean
   friend_help_exp_limit?: boolean

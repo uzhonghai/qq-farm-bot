@@ -47,6 +47,17 @@ function mountFriendRoutes(app: Application, ctx: AdminContext): void {
         }
     });
 
+    app.get('/api/friends/close', async (req: Request, res: Response) => {
+        const id = getAccId(ctx, req);
+        if (!id) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
+        try {
+            const data = await ctx.provider.getCloseFriendStatus(id);
+            res.json({ ok: true, data });
+        } catch (e: any) {
+            handleApiError(res, e);
+        }
+    });
+
     // 清除好友列表缓存
     app.post('/api/friends/clear-cache', async (req: Request, res: Response) => {
         const id = getAccId(ctx, req);

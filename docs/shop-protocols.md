@@ -103,3 +103,25 @@ pnpm -C core exec node ../tools/decode-shop-protocols.js "D:\path\to\captures"
 
 每行输出中的 `roundtrip: true` 表示“解码后重新编码”的字节与抓包业务 body 完全一致，
 可用于确认没有遗漏任何 wire 字段。
+
+## 稀有商店
+
+2026-12-09 QQ 小程序 1.18.0.7 的「商店 → 稀有」由农场场景的 `ShopProfiles` 返回商店 ID 8。
+打开分页发送 `gamepb.shoppb.ShopService.RefreshShopInfo`，请求只有 field 1 `shop_id=8`。
+回包 field 1 是本轮货架版本。回包 field 2 是轮换商品，其中商品 field 3 为剩余种子数，
+售罄时省略，field 5 为每颗成交价，field 7 为每份数量，field 8 为折数。商品页按每份计算总价。
+回包 field 4 中的 field 4 是下次自动刷新时间。回包 field 3 包含广告与钻石刷新方式，
+分别返回已用次数、总次数与费用。手动看广告后，版本由 1 变为 2，广告刷新已用次数变为 1。
+
+整份购买走 `gamepb.shoppb.ShopService.RefreshShopBuy`。请求 field 1–4 依次为商店
+ID、货架版本、槽位和种子颗数。实测第 2 槽森野红柚 8 颗成交 80000 金币，第 3 槽狗尾草
+7 颗成交 140000 金币。成功回包返回更新后的商品、实际发放的种子和扣除的货币。
+系统购买前重新读取货架并核对报价，成交以回包为准。账号钻石为 0，PC 端广告刷新不可用，
+手动补货仍通过小程序操作。
+
+## 牧场兑换集市
+
+同日实测松果兑金券。商品从 `RotationShopInfo(shop_id=7)` 返回。样本商品 401 消耗松果 1008 ×80，
+奖励金券 1007 ×40000，牧场 5 级解锁，每日限兑五次。`RotationBuyGoods` 请求包含商品 ID、数量、
+当天轮换日期和轮次。兑换成功回包包含更新后的限购计数及实际获得的金券。策略使用实时商品和限购，
+本次样本的商品 ID、价格和限额仅供验证。

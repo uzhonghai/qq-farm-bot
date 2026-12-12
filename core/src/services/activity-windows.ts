@@ -12,6 +12,7 @@ const RETRY_LOG_INTERVAL_MS = 60 * 1000;
 let activityWindows: ReadonlyMap<string, ActivityWindow> = new Map();
 let loadedAt = 0;
 let pendingRefresh: Promise<ReadonlyMap<string, ActivityWindow>> | null = null;
+let pendingFarmList: Promise<any> | null = null;
 let lastFailureLogAt = 0;
 
 function decodeActivityWindows(reply: any): ReadonlyMap<string, ActivityWindow> {
@@ -30,9 +31,8 @@ function decodeActivityWindows(reply: any): ReadonlyMap<string, ActivityWindow> 
     return windows;
 }
 
-async function refreshActivityWindows(): Promise<ReadonlyMap<string, ActivityWindow>> {
-    if (pendingRefresh) return pendingRefresh;
-    pendingRefresh = (async () => {
+function queryFarmActivityList() {
+    if (!pendingFarmList) pendingFarmList = (async () => {
         const body: Uint8Array = types.ActivityListRequest.encode(
             types.ActivityListRequest.create({ game_scene_id: 1 })
         ).finish();
@@ -41,7 +41,15 @@ async function refreshActivityWindows(): Promise<ReadonlyMap<string, ActivityWin
             'List',
             body
         );
-        const reply = types.ActivityListReply.decode(replyBody);
+        return types.ActivityListReply.decode(replyBody);
+    })().finally(() => { pendingFarmList = null; });
+    return pendingFarmList;
+}
+
+async function refreshActivityWindows(): Promise<ReadonlyMap<string, ActivityWindow>> {
+    if (pendingRefresh) return pendingRefresh;
+    pendingRefresh = (async () => {
+        const reply = await queryFarmActivityList();
         const nextWindows = decodeActivityWindows(reply);
         if (nextWindows.size === 0) {
             throw new Error('活动列表回包未包含时间配置');
@@ -97,6 +105,7 @@ networkEvents.on('activitiesChanged', invalidateActivityWindows);
 networkEvents.on('disconnected', invalidateActivityWindows);
 
 module.exports = {
+    queryFarmActivityList,
     refreshActivityWindows,
     getActivityWindows,
     invalidateActivityWindows,

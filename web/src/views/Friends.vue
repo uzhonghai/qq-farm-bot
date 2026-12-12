@@ -13,6 +13,7 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { getApiErrorMessage } from '@/api'
 import CareerHarvestSteal from '@/components/CareerHarvestSteal.vue'
+import CloseFriendPanel from '@/components/CloseFriendPanel.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import LandCard from '@/components/LandCard.vue'
 import PageTabs from '@/components/PageTabs.vue'
@@ -24,6 +25,7 @@ import { useAccountStore } from '@/stores/account'
 import { useFriendStore } from '@/stores/friend'
 import { useStatusStore } from '@/stores/status'
 import { useToastStore } from '@/stores/toast'
+import intimacyRules from '@/utils/friend-intimacy-rules.json'
 import { interactionItemTargetReason } from '@/utils/interaction-item-rules'
 
 const accountStore = useAccountStore()
@@ -81,6 +83,7 @@ const knownFriendGidSet = computed(() => new Set(knownFriendGids.value.map(Numbe
 const friendGidSet = computed(() => new Set(friends.value.map(f => Number(f.gid))))
 const blacklistGidSet = computed(() => new Set(blacklist.value.map(item => Number(item.gid))))
 const showGidListModal = ref(false)
+const showIntimacyRules = ref(false)
 const gidSearchKeyword = ref('')
 
 const filteredKnownFriendGids = computed(() => {
@@ -140,6 +143,7 @@ function openGidListModal() {
 
 const TABS = [
   { key: 'friends', label: '好友列表', icon: 'i-carbon-user-multiple' },
+  { key: 'closeFriends', label: '密友', icon: 'i-carbon-favorite' },
   { key: 'blacklist', label: '好友黑名单', icon: 'i-carbon-rule-cancelled' },
   { key: 'visitors', label: '最近访客', icon: 'i-carbon-recently-viewed' },
 ] as const
@@ -926,7 +930,8 @@ async function handleBatchAddKnownFriendGids() {
       <span class="text-sm text-gray-500">
         <template v-if="activeTab === 'friends'">共 {{ filteredFriends.length }}/{{ friends.length }} 名好友</template>
         <template v-else-if="activeTab === 'blacklist'">共 {{ blacklist.length }} 人</template>
-        <template v-else>共 {{ filteredInteractRecords.length }}/{{ interactRecords.length }} 条记录</template>
+        <template v-else-if="activeTab === 'visitors'">共 {{ filteredInteractRecords.length }}/{{ interactRecords.length }} 条记录</template>
+        <template v-else>密友关系</template>
       </span>
       <div v-if="activeTab === 'friends'" class="page-toolbar__actions friends-toolbar">
         <BaseInput
@@ -935,6 +940,9 @@ async function handleBatchAddKnownFriendGids() {
           clearable
           class="friends-search"
         />
+        <NButton secondary @click="showIntimacyRules = true">
+          密友规则
+        </NButton>
         <NButton
           secondary
           :loading="loading"
@@ -948,9 +956,12 @@ async function handleBatchAddKnownFriendGids() {
           </template>
         </NButton>
       </div>
+      <NButton v-else-if="activeTab === 'closeFriends'" secondary @click="showIntimacyRules = true">
+        密友规则
+      </NButton>
     </div>
 
-    <div v-if="loading || interactLoading" class="flex justify-center py-12">
+    <div v-if="(activeTab === 'friends' && loading) || (activeTab === 'visitors' && interactLoading)" class="flex justify-center py-12">
       <NSpin size="large" />
     </div>
 
@@ -1202,11 +1213,11 @@ async function handleBatchAddKnownFriendGids() {
                           </button>
                         </div>
                         <div v-if="selectedInteractionItem" class="mt-2 text-xs text-amber-800 dark:text-amber-200">
-                          {{ selectedInteractionItem.description || '选择土地后按编号依次使用。' }}
+                          {{ selectedInteractionItem.description }}
                           <div v-if="selectedInteractionItem.saleConditionSatisfiedCount > 0" class="mt-1 text-red-700 font-medium dark:text-red-300">
                             其中 {{ selectedInteractionItem.saleConditionSatisfiedCount }} 个已满足游戏配置中的出售条件，可能已过活动或有效期，使用时可能失败。
                           </div>
-                          <div class="mt-1 text-gray-600 dark:text-gray-300">
+                          <div v-if="selectedInteractionItem.targetKind === 'land'" class="mt-1 text-gray-600 dark:text-gray-300">
                             仅可选择生长期作物。
                           </div>
                         </div>
@@ -1237,7 +1248,7 @@ async function handleBatchAddKnownFriendGids() {
                   </template>
                   <div v-else class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                     <span class="i-carbon-information" />
-                    背包中暂无可用于好友土地的特殊互动道具。
+                    背包中暂无可用于好友农场的特殊互动道具。
                   </div>
                 </div>
 
@@ -1272,6 +1283,8 @@ async function handleBatchAddKnownFriendGids() {
           </div>
         </template>
       </div>
+
+      <CloseFriendPanel v-else-if="activeTab === 'closeFriends'" :account-id="String(currentAccountId)" />
 
       <div v-else-if="activeTab === 'blacklist'" class="space-y-4">
         <div class="farm-card rounded-2xl bg-white p-4 shadow-md dark:bg-gray-800">
@@ -1410,6 +1423,50 @@ async function handleBatchAddKnownFriendGids() {
       @confirm="onConfirm"
       @cancel="!confirmLoading && (showConfirm = false)"
     />
+
+    <NModal v-model:show="showIntimacyRules">
+      <NCard title="密友规则" :bordered="false" closable class="max-h-[85vh] w-[min(92vw,520px)] overflow-y-auto" @close="showIntimacyRules = false">
+        <section class="mb-4" aria-labelledby="intimacy-gains">
+          <h3 id="intimacy-gains" class="font-semibold">
+            获取亲密度
+          </h3>
+          <p class="mt-2 text-sm">
+            在好友农场使用互动道具，或赠送部分收集类物品（如藏品），可增加亲密度。与同一好友每周最多增加 {{ intimacyRules.weeklyLimit }} 点。务农和偷菜不增加亲密度。
+          </p>
+          <dl class="mt-2 text-sm">
+            <div v-for="gain in intimacyRules.itemGains" :key="gain.points" class="flex items-start justify-between gap-3 py-1">
+              <dt>{{ gain.names }}</dt>
+              <dd class="m-0 shrink-0 font-medium">+{{ gain.points }} 点/次</dd>
+            </div>
+          </dl>
+        </section>
+        <section aria-labelledby="intimacy-relations">
+          <h3 id="intimacy-relations" class="font-semibold">
+            关系类型
+          </h3>
+          <p class="mt-2 text-sm">
+            建立关系需要双方同意，解除关系由任一方发起即可。
+          </p>
+          <ul class="mt-2 grid grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+            <li v-for="relation in intimacyRules.relations" :key="relation.id" class="flex flex-col rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
+              <strong>{{ relation.name }}</strong>
+              <span>{{ relation.required }} 亲密度 · 上限 {{ relation.capacity }} 人</span>
+            </li>
+          </ul>
+        </section>
+        <section class="mt-4" aria-labelledby="intimacy-levels">
+          <h3 id="intimacy-levels" class="font-semibold">
+            等级与奖励
+          </h3>
+          <ol class="mt-2 space-y-2 p-0">
+            <li v-for="tier in intimacyRules.levels" :key="tier.level" class="flex flex-wrap gap-x-3">
+              <strong>Lv.{{ tier.level }} · {{ tier.required }} 亲密度</strong>
+              <span>{{ tier.description }}</span>
+            </li>
+          </ol>
+        </section>
+      </NCard>
+    </NModal>
 
     <NModal :show="showBatchAddGidModal" @update:show="showBatchAddGidModal = $event">
       <NCard class="gid-entry-card" title="批量新增 GID" :bordered="false" closable @close="showBatchAddGidModal = false">

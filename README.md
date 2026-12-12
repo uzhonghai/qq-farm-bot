@@ -32,6 +32,7 @@
 - 支持一键务农、一键种植、一键收获、一键铲除和一键全收等面板操作
 - 支持多种种植策略、背包种子优先级、作物黑名单和执行间隔配置
 - 汇总任务、免费礼包、分享奖励、会员礼包、月卡礼包和图鉴奖励等每日状态，并按天自动处理支持的领取项
+- 在「设置 → 自动控制 → 宠物游历」按账号开启自动游历，可设置狗狗出行优先顺序、食物和每次携带数量。自动出发时按顺序选择空闲狗狗，名单内都无法出发时选择其他空闲狗狗。宠物归来后，服务器确认可结算时会自动领取奖励，再安排下一趟游历。
 
 ### 图鉴
 
@@ -391,6 +392,7 @@ pnpm -C core exec tsx ../tools/audit-capture-compatibility.js <capture-dir>
 - [TSDK Node.js 运行约定](docs/tsdk-runtime.md)
 - [配置存储、迁移与缓存](docs/config-storage.md)
 - [2026-10-22 游戏版本与资源对齐](docs/game-update-20261022.md)
+- [活动更新回归测试说明](docs/activity-update-testing.md)
 - [雨落成诗活动协议与实现](docs/weather-activity.md)
 - [神秘商人、游戏商城与购买协议](docs/shop-protocols.md)
 - [好友宠物缓存与每日同步](docs/friend-pet-cache.md)

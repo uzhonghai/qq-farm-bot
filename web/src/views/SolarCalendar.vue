@@ -16,7 +16,7 @@ const toast = useToastStore()
 const data = ref<any>(null)
 const busy = ref(false)
 const error = ref('')
-const seasonId = ref(0)
+const seasonId = ref<number | null>(null)
 const questionId = ref(0)
 const answer = ref<number | null>(null)
 const receivedAt = ref(Date.now())
@@ -121,9 +121,9 @@ async function request(action = '', input: any = {}) {
     data.value = action ? result.calendar : result
     receivedAt.value = Date.now()
     tick.value = receivedAt.value
-    if (!data.value?.seasons.some((v: any) => v.id === seasonId.value)) {
+    if (data.value && seasonId.value !== 0 && !data.value.seasons.some((v: any) => v.id === seasonId.value)) {
       const target = data.value?.events.find((v: any) => !v.directClaimed && v.endTime >= now.value)?.id || data.value?.defaultEventId
-      seasonId.value = data.value?.seasons.find((v: any) => v.eventIds.includes(target))?.id || data.value?.seasons.at(-1)?.id || 0
+      seasonId.value = data.value.seasons.find((v: any) => v.eventIds.includes(target))?.id ?? 0
     }
   }
   catch (cause) {
@@ -154,7 +154,7 @@ watch([currentAccountId, connected], () => {
   busy.value = false
   questionId.value = 0
   answer.value = null
-  seasonId.value = 0
+  seasonId.value = null
   error.value = ''
   refreshedBoundary = 0
   void request()
@@ -186,6 +186,16 @@ onUnmounted(() => sequence++)
 
     <template v-if="data">
       <nav class="season-tabs" aria-label="节令季度">
+        <button
+          v-if="data.seasons.length > 0"
+          type="button"
+          :class="{ selected: seasonId === 0 }"
+          :aria-current="seasonId === 0 ? 'true' : undefined"
+          :disabled="busy"
+          @click="seasonId = 0"
+        >
+          全部节令
+        </button>
         <button
           v-for="entry in data.seasons"
           :key="entry.id"

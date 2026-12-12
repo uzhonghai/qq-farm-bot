@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ReleasesSummary, RollbackReleaseItem } from '@/components/settings/ReleaseRollbackPanel.vue'
-import type { PushChannelChange } from '@/stores/setting'
+import type { AutomationConfig, PushChannelChange } from '@/stores/setting'
 import { NButton } from 'naive-ui/es/button'
 import { NTab } from 'naive-ui/es/tabs'
 import { NTimePicker } from 'naive-ui/es/time-picker'
@@ -889,17 +889,23 @@ function normalizeFertilizerLandTypes(input: unknown) {
   return normalized
 }
 
+function defaultPetTravel(): NonNullable<AutomationConfig['pet_travel']> {
+  return { enabled: false, dogPriority: [], foodId: 0, foodCount: 1 }
+}
+
 const localAutomationSettings = ref({
   automation: {
     farm: false,
     farm_harvest_tiangong: true,
     task: false,
+    pet_travel: defaultPetTravel(),
     sell: true,
     friend: false,
     friend_auto_accept: true,
     farm_push: false,
     land_upgrade: true,
     friend_steal: false,
+    friend_steal_golden_only: false,
     friend_help: false,
     friend_bad: true,
     friend_help_exp_limit: false,
@@ -951,12 +957,14 @@ function syncLocalAutomationSettings() {
         farm: false,
         farm_harvest_tiangong: true,
         task: false,
+        pet_travel: defaultPetTravel(),
         sell: false,
         friend: false,
         friend_auto_accept: true,
         farm_push: false,
         land_upgrade: false,
         friend_steal: false,
+        friend_steal_golden_only: false,
         friend_help: false,
         friend_bad: false,
         friend_help_exp_limit: false,
@@ -984,12 +992,14 @@ function syncLocalAutomationSettings() {
         farm: false,
         farm_harvest_tiangong: true,
         task: false,
+        pet_travel: defaultPetTravel(),
         sell: false,
         friend: false,
         friend_auto_accept: true,
         farm_push: false,
         land_upgrade: false,
         friend_steal: false,
+        friend_steal_golden_only: false,
         friend_help: false,
         friend_bad: false,
         friend_help_exp_limit: false,
@@ -1011,9 +1021,11 @@ function syncLocalAutomationSettings() {
         fertilizer_smart_seconds: 300,
         show_manual_fertilizer: true,
       }
+      const petTravel = settings.value.automation.pet_travel
       localAutomationSettings.value.automation = {
         ...defaults,
         ...settings.value.automation,
+        pet_travel: { ...defaults.pet_travel, ...petTravel, dogPriority: [...(petTravel?.dogPriority ?? [])] },
       }
     }
     localAutomationSettings.value.automation.fertilizer_land_types = normalizeFertilizerLandTypes(localAutomationSettings.value.automation.fertilizer_land_types)

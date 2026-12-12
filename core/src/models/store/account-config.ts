@@ -1,3 +1,4 @@
+import { normalizePetTravelAutomation } from '../../config/pet-travel';
 import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, FertilizerLandType, IntervalConfig, PlantingStrategy, QuietHoursConfig } from '../../types/config';
 export {};
 
@@ -156,6 +157,8 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
             if ((next.automation as any)[k] === undefined) continue;
             if (k === 'fertilizer') {
                 next.automation.fertilizer = normalizeFertilizerMode(v, next.automation.fertilizer);
+            } else if (k === 'pet_travel') {
+                next.automation.pet_travel = normalizePetTravelAutomation(v, next.automation.pet_travel);
             } else if (k === 'fertilizer_land_types') {
                 (next.automation as any)[k] = normalizeFertilizerLandTypes(v, next.automation.fertilizer_land_types);
             } else if (k.startsWith('ranch_')) {

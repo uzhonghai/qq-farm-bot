@@ -50,6 +50,7 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'acepb.proto'),
         getResourcePath('proto', 'careerpb.proto'),
         getResourcePath('proto', 'dogpb.proto'),
+        getResourcePath('proto', 'travelpb.proto'),
         getResourcePath('proto', 'skinpb.proto'),
         getResourcePath('proto', 'avatarframepb.proto'),
         getResourcePath('proto', 'bulletinboardpb.proto'),
@@ -75,6 +76,14 @@ async function loadProto(): Promise<void> {
     types.MilkTeaOperateReply = root.lookupType('gamepb.activitypb.MilkTeaOperateReply');
     types.MilkTeaGetGroupReply = root.lookupType('gamepb.activitypb.MilkTeaGetGroupReply');
     types.MilkTeaOperateRequest = root.lookupType('gamepb.activitypb.MilkTeaOperateRequest');
+    types.TravelStateReply = root.lookupType('gamepb.travelpb.TravelStateReply');
+    types.TravelClaimSettleReply = root.lookupType('gamepb.travelpb.TravelClaimSettleReply');
+    types.TravelBuyGoodsRequest = root.lookupType('gamepb.travelpb.TravelBuyGoodsRequest');
+    types.TravelBuyGoodsReply = root.lookupType('gamepb.travelpb.TravelBuyGoodsReply');
+    types.PlaceTravelItemRequest = root.lookupType('gamepb.travelpb.PlaceTravelItemRequest');
+    types.ListSentTravelInvitesReply = root.lookupType('gamepb.travelpb.ListSentTravelInvitesReply');
+    types.SendTravelInviteRequest = root.lookupType('gamepb.travelpb.SendTravelInviteRequest');
+    types.SendTravelInviteReply = root.lookupType('gamepb.travelpb.SendTravelInviteReply');
     types.PlayerLoginRequest = root.lookupType('gamepb.userpb.PlayerLoginRequest');
     types.PlayerLoginReply = root.lookupType('gamepb.userpb.PlayerLoginReply');
     types.PlayerSceneLoginRequest = root.lookupType('gamepb.globalscenepb.PlayerSceneLoginRequest');
@@ -156,6 +165,10 @@ async function loadProto(): Promise<void> {
     types.ShopProfilesReply = root.lookupType('gamepb.shoppb.ShopProfilesReply');
     types.ShopInfoRequest = root.lookupType('gamepb.shoppb.ShopInfoRequest');
     types.ShopInfoReply = root.lookupType('gamepb.shoppb.ShopInfoReply');
+    types.RefreshShopInfoRequest = root.lookupType('gamepb.shoppb.RefreshShopInfoRequest');
+    types.RefreshShopInfoReply = root.lookupType('gamepb.shoppb.RefreshShopInfoReply');
+    types.RefreshShopBuyRequest = root.lookupType('gamepb.shoppb.RefreshShopBuyRequest');
+    types.RefreshShopBuyReply = root.lookupType('gamepb.shoppb.RefreshShopBuyReply');
     types.BuyGoodsRequest = root.lookupType('gamepb.shoppb.BuyGoodsRequest');
     types.BuyGoodsReply = root.lookupType('gamepb.shoppb.BuyGoodsReply');
     types.GetMonthCardInfosRequest = root.lookupType('gamepb.mallpb.GetMonthCardInfosRequest');

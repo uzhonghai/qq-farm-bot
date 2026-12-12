@@ -1,5 +1,6 @@
 import type { AccountConfig, AutomationConfig, BagSeedFallbackStrategy, FertilizerLandType, FertilizerMode, GlobalConfig, IntervalConfig, LoginSettings, OfflineReminder, PlantingStrategy, QuietHoursConfig } from '../../types/config';
 import { normalizeNotificationTypes } from '../../config/notification-types';
+import { normalizePetTravelAutomation } from '../../config/pet-travel';
 import { PUSHOO_CHANNELS } from '../../config/push-channels';
 export {};
 
@@ -57,10 +58,12 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         friend_auto_accept: true,
         friend_help_exp_limit: true,
         friend_steal: true,
+        friend_steal_golden_only: false,
         friend_help: true,
         friend_bad: true,
         friend_help_protect_dog_ignore_exp_limit: true,
         task: true,
+        pet_travel: normalizePetTravelAutomation(undefined),
         fertilizer_gift: false,
         fertilizer_buy_organic: false,
         fertilizer_buy_normal: false,
@@ -291,6 +294,10 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
         : {} as Partial<AutomationConfig>;
     const automation: AutomationConfig = { ...DEFAULT_ACCOUNT_CONFIG.automation };
     for (const key of Object.keys(automation) as Array<keyof AutomationConfig>) {
+        if (key === 'pet_travel') {
+            automation.pet_travel = normalizePetTravelAutomation(srcAutomation.pet_travel);
+            continue;
+        }
         if (key === 'fertilizer_land_types') {
             automation[key] = normalizeFertilizerLandTypes(srcAutomation[key], DEFAULT_FERTILIZER_LAND_TYPES);
             continue;
@@ -372,6 +379,8 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
             if (!ALLOWED_AUTOMATION_KEYS.has(k)) continue;
             if (k === 'fertilizer') {
                 cfg.automation.fertilizer = normalizeFertilizerMode(v, cfg.automation.fertilizer);
+            } else if (k === 'pet_travel') {
+                cfg.automation.pet_travel = normalizePetTravelAutomation(v, cfg.automation.pet_travel);
             } else if (k === 'fertilizer_land_types') {
                 cfg.automation.fertilizer_land_types = normalizeFertilizerLandTypes(v, cfg.automation.fertilizer_land_types);
             } else if (k.startsWith('ranch_')) {

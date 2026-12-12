@@ -149,6 +149,7 @@ function createDataProvider(options: DataProviderOptions) {
         operateSolarCalendar: (accountRef: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateSolarCalendar', action, input),
         getFriends: (accountRef: string, forceSync = false, withStatus = false) => callWorkerApi(resolveAccountRefId(accountRef), 'getFriends', forceSync, true, withStatus),
         getFriendsCache: (accountRef: string, withStatus = false) => callWorkerApi(resolveAccountRefId(accountRef), 'getFriendsCache', withStatus),
+        getCloseFriendStatus: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getCloseFriendStatus'),
         clearFriendsCache: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'clearFriendsCache'),
         getInteractRecords: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getInteractRecords'),
         getFriendLands: (accountRef: string, gid: number) => callWorkerApi(resolveAccountRefId(accountRef), 'getFriendLands', gid, true),
@@ -185,6 +186,15 @@ function createDataProvider(options: DataProviderOptions) {
         ),
         getPetInfo: (accountRef: string) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'getPetInfo')
+        ),
+        getPetTravel: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getPetTravel'),
+        getTravelCompanions: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getTravelCompanions'),
+        operateTravelCompanions: (accountRef: string, action: string, input: unknown) => (
+            callWorkerApi(resolveAccountRefId(accountRef), 'operateTravelCompanions', action, input)
+        ),
+        getPostcardInbox: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getPostcardInbox'),
+        operatePetTravel: (accountRef: string, action: string, input: unknown) => (
+            callWorkerApi(resolveAccountRefId(accountRef), 'operatePetTravel', action, input)
         ),
         activateDog: (accountRef: string, dogId: unknown) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'activateDog', dogId)
@@ -265,6 +275,8 @@ function createDataProvider(options: DataProviderOptions) {
         ),
         getMugeActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getMugeActivity'),
         getSweetPotatoActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoActivity'),
+        getSichuanActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSichuanActivity'),
+        claimSichuanRewards: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'claimSichuanRewards'),
         getSweetPotatoQuote: (accountRef: string, gid: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoQuote', gid),
         getSweetPotatoCatalog: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoCatalog'),
         getSweetPotatoRecords: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getSweetPotatoRecords'),
@@ -278,6 +290,10 @@ function createDataProvider(options: DataProviderOptions) {
         operateShareRewardActivity: (accountRef: string, activityId: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateShareRewardActivity', activityId, action, input),
         getAutumnActivity: (accountRef: string, key: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getAutumnActivity', key),
         operateAutumnActivity: (accountRef: string, key: string, action: string, input: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'operateAutumnActivity', key, action, input),
+        getRareShop: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRareShop'),
+        purchaseRareShop: (accountRef: string, goodsId: unknown, count: unknown, expectedOffer: unknown) => (
+            callWorkerApi(resolveAccountRefId(accountRef), 'purchaseRareShop', goodsId, count, expectedOffer)
+        ),
         getPropsShop: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getPropsShop'),
         purchaseProps: (accountRef: string, goodsId: unknown, count: unknown, expectedOffer: unknown) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'purchaseProps', goodsId, count, expectedOffer)

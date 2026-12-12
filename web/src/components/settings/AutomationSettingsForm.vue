@@ -7,6 +7,8 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import HourInput from '@/components/ui/HourInput.vue'
+import { useAccountEndpoint } from '@/composables/useAccountEndpoint'
+import travelCatalog from '@/views/activity-center/sichuan-catalog.json'
 import RanchCubPriority from './RanchCubPriority.vue'
 
 export type AutomationSettingsFormModel = Pick<
@@ -24,7 +26,7 @@ export type AutomationSettingsFormModel = Pick<
   | 'autoAcceptHarvestStealSteal'
 > & { emailClaimHour: number | string }
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   inRanch?: boolean
   panel?: 'automation' | 'strategy'
   /** 页面级统一保存时隐藏表单自带的底部按钮。 */
@@ -48,6 +50,63 @@ const settings = defineModel<AutomationSettingsFormModel>({ required: true })
 const ripeningOnly = computed(() => ['normal_ripen', 'organic_ripen'].includes(settings.value.automation.fertilizer ?? 'none'))
 const ripeningEnabled = computed(() => ripeningOnly.value || settings.value.automation.fertilizer === 'smart')
 const ripeningFertilizerLabel = computed(() => settings.value.automation.fertilizer === 'normal_ripen' ? '普通化肥' : '有机化肥')
+const travelDogCatalog = [
+  { id: 90001, name: '田园犬' },
+  { id: 90002, name: '牧羊犬' },
+  { id: 90003, name: '斑点狗' },
+  { id: 90011, name: '柯基' },
+  { id: 90021, name: '护主犬' },
+  { id: 90031, name: '比熊犬' },
+]
+const travelSettingsVisible = computed(() => !props.inRanch && props.panel === 'automation' && !!settings.value.automation.pet_travel?.enabled)
+const { state: travelSnapshot } = useAccountEndpoint<{ state: { dogs: Array<{ id: number, name: string }> } | null }>(
+  '/api/pets/travel',
+  '读取出行狗狗失败',
+  travelSettingsVisible,
+)
+const travelDogs = computed(() => travelSnapshot.value?.state?.dogs ?? travelDogCatalog)
+const travelDogPriority = computed(() => settings.value.automation.pet_travel?.dogPriority ?? [])
+const travelDogOptions = computed(() => travelDogs.value
+  .filter(dog => !travelDogPriority.value.includes(dog.id))
+  .map(dog => ({ value: dog.id, label: dog.name })))
+const rankedTravelDogs = computed(() => travelDogPriority.value.map((id) => {
+  const dog = travelDogs.value.find(item => item.id === id)
+  const name = dog?.name ?? travelDogCatalog.find(item => item.id === id)?.name ?? `狗狗 ${id}`
+  return { id, name, unavailable: !dog && !!travelSnapshot.value?.state }
+}))
+
+function addTravelDog(value?: string | number) {
+  const travel = settings.value.automation.pet_travel
+  const id = Number(value)
+  if (travel && travelDogOptions.value.some(option => option.value === id))
+    travel.dogPriority = [...travel.dogPriority, id]
+}
+
+function moveTravelDog(id: number, offset: number) {
+  const travel = settings.value.automation.pet_travel
+  if (!travel)
+    return
+  const priority = [...travel.dogPriority]
+  const index = priority.indexOf(id)
+  const target = index + offset
+  if (index < 0 || target < 0 || target >= priority.length)
+    return
+  priority.splice(index, 1)
+  priority.splice(target, 0, id)
+  travel.dogPriority = priority
+}
+
+function removeTravelDog(id: number) {
+  const travel = settings.value.automation.pet_travel
+  if (travel)
+    travel.dogPriority = travel.dogPriority.filter(dogId => dogId !== id)
+}
+
+const travelFoodOptions = [{ label: '按库存自动选择', value: 0 }, ...travelCatalog.foods.map(food => ({
+  label: food.name,
+  value: food.id,
+}))]
+const travelCountOptions = Array.from({ length: 9 }, (_, index) => ({ label: `${index + 1} 份`, value: index + 1 }))
 const ranchSwitches = [
   ['ranch_harvest', '自动收获'],
   ['ranch_produce', '自动生产'],
@@ -57,6 +116,7 @@ const ranchSwitches = [
   ['ranch_sell', '自动出售产物'],
   ['ranch_market_organic_poop', '集市粑粑兑换有机化肥'],
   ['ranch_market_organic_pinecone', '集市松果兑换有机化肥'],
+  ['ranch_market_gold_pinecone', '集市松果兑换金券'],
   ['ranch_clean', '自动清理'],
   ['ranch_grass', '自动补充牧草'],
   ['ranch_grass_buy', '牧草不足时购买（金券）'],
@@ -125,7 +185,7 @@ const ranchFeedStages = [
               />
             </div>
             <div class="col-span-full text-xs text-gray-500 dark:text-gray-400">
-              两种兑换可独立开启；松果按 8 小时、4 小时、1 小时兑换，粑粑按 4 小时、1 小时兑换。到访或货币到账后排队，登录、重连和日常巡查时核对集市状态。
+              兑换可独立开启。松果优先兑换金券，再按 8、4、1 小时兑换化肥。粑粑按 4、1 小时兑换化肥。系统按集市当前报价、限购和可用余额兑换。
             </div>
             <div class="automation-setting-item">
               <BaseInput v-model.number="settings.automation.ranch_grass_threshold_percent" class="w-full" label="牧草余量不超过（%）时补充" type="number" min="1" max="100" step="1" :disabled="!settings.automation.ranch_grass" />
@@ -224,6 +284,66 @@ const ranchFeedStages = [
                 help="默认 10 时，每天检查一次；0 时为午夜。加减到边界会循环。"
               />
             </div>
+          </div>
+        </section>
+
+        <section v-if="settings.automation.pet_travel" class="farm-card rounded-2xl p-4">
+          <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-600 dark:bg-green-900/25 dark:text-green-400">
+              <span class="i-carbon-map text-xl" />
+            </div>
+            <div>
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                宠物游历
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                使用库存食物派出空闲宠物，食物不足时等待补充。
+              </p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div class="automation-setting-item sm:col-span-2">
+              <BaseSwitch v-model="settings.automation.pet_travel.enabled" label="自动游历" />
+            </div>
+            <template v-if="settings.automation.pet_travel.enabled">
+              <div class="automation-setting-item travel-dog-priority-setting sm:col-span-2">
+                <div>
+                  <h5 class="text-sm font-medium">
+                    出行优先级
+                  </h5>
+                  <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                    {{ rankedTravelDogs.length ? '从上到下选择第一只空闲狗狗，名单内都无法出发时再选其他空闲狗狗。' : '名单为空时自动选择空闲狗狗。' }}
+                  </p>
+                </div>
+                <ol v-if="rankedTravelDogs.length" class="m-0 list-none p-0 space-y-1" role="list" aria-label="出行优先顺序">
+                  <li v-for="(dog, index) in rankedTravelDogs" :key="dog.id" class="flex items-center gap-2 rounded-lg bg-gray-100/70 px-2 py-1 dark:bg-white/5">
+                    <span class="w-5 shrink-0 text-center text-xs text-gray-500 tabular-nums dark:text-gray-400" aria-hidden="true">{{ index + 1 }}</span>
+                    <span class="min-w-0 flex-1 break-words text-sm">{{ dog.name }}<span v-if="dog.unavailable" class="ml-1 text-xs text-gray-500 dark:text-gray-400">暂不可出行</span></span>
+                    <div class="flex shrink-0 gap-0.5">
+                      <BaseButton variant="ghost" size="sm" :disabled="index === 0" :aria-label="`上移${dog.name}`" title="上移" @click="moveTravelDog(dog.id, -1)">
+                        <span class="i-carbon-chevron-up" aria-hidden="true" />
+                      </BaseButton>
+                      <BaseButton variant="ghost" size="sm" :disabled="index === rankedTravelDogs.length - 1" :aria-label="`下移${dog.name}`" title="下移" @click="moveTravelDog(dog.id, 1)">
+                        <span class="i-carbon-chevron-down" aria-hidden="true" />
+                      </BaseButton>
+                      <BaseButton variant="ghost" size="sm" :aria-label="`移除${dog.name}`" title="移除" @click="removeTravelDog(dog.id)">
+                        <span class="i-carbon-close" aria-hidden="true" />
+                      </BaseButton>
+                    </div>
+                  </li>
+                </ol>
+                <BaseSelect
+                  v-if="travelDogOptions.length"
+                  :model-value="undefined"
+                  :options="travelDogOptions"
+                  aria-label="添加狗狗"
+                  placeholder="添加狗狗到优先名单"
+                  @update:model-value="addTravelDog"
+                />
+              </div>
+              <BaseSelect v-model="settings.automation.pet_travel.foodId" label="行囊食物" :options="travelFoodOptions" />
+              <BaseSelect v-model="settings.automation.pet_travel.foodCount" label="每次携带" :options="travelCountOptions" />
+            </template>
           </div>
         </section>
 
@@ -356,6 +476,14 @@ const ranchFeedStages = [
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div class="automation-setting-item">
                 <BaseSwitch v-model="settings.automation.friend_steal" class="automation-setting-item" label="自动偷菜" />
+              </div>
+              <div class="automation-setting-item">
+                <BaseSwitch
+                  v-model="settings.automation.friend_steal_golden_only"
+                  :disabled="!settings.automation.friend_steal"
+                  class="automation-setting-item"
+                  label="仅偷取黄金变异植物"
+                />
               </div>
               <div class="automation-setting-item">
                 <BaseSwitch v-model="settings.automation.friend_help" class="automation-setting-item" label="自动帮忙" />
@@ -515,7 +643,8 @@ const ranchFeedStages = [
   background: color-mix(in srgb, var(--ui-surface-strong) 58%, transparent);
 }
 
-.ranch-feed-setting {
+.ranch-feed-setting,
+.travel-dog-priority-setting {
   flex-direction: column;
   align-items: stretch;
   gap: 0.5rem;

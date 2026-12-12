@@ -1,4 +1,4 @@
-node_modules
+**/node_modules
 dist
 .git
 .gitignore
@@ -15,10 +15,9 @@ core/data/*.json
 core/data/steal-history.db*
 !core/data/.gitkeep
 web/dist
-web/node_modules
 coverage
 .nyc_output
-*.tsbuildinfo
+**/*.tsbuildinfo
 
 # Local diagnostics and regression sources are not runtime assets
 output/
@@ -30,3 +29,4 @@ docs/performance-analysis/
 /releases/
 /packages/*/dist/
 .turbo/
+core/dist/

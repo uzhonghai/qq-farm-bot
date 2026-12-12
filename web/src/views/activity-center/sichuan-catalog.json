@@ -1,0 +1,533 @@
+{
+  "cities": [
+    {
+      "id": 4010101,
+      "name": "成都",
+      "description": "天府蓉城，烟火悠悠，蜀韵绵长",
+      "cardIds": [
+        140101011,
+        140101012,
+        1700001,
+        1700002,
+        1700003
+      ]
+    },
+    {
+      "id": 4010102,
+      "name": "都江堰",
+      "description": "千年古堰，引水安澜，润泽天府",
+      "cardIds": [
+        140101021,
+        140101022,
+        1700002,
+        1700003,
+        1700004
+      ]
+    },
+    {
+      "id": 4010201,
+      "name": "自贡",
+      "description": "盐都灯城，龙隐丘山，古韵悠长",
+      "cardIds": [
+        140102011,
+        140102012,
+        1700005,
+        1700006,
+        1700007
+      ]
+    },
+    {
+      "id": 4010202,
+      "name": "宜宾",
+      "description": "长江首城，三江汇流，酒香满城",
+      "cardIds": [
+        140102021,
+        140102022,
+        1700006,
+        1700007,
+        1700008
+      ]
+    },
+    {
+      "id": 4010301,
+      "name": "广元",
+      "description": "蜀道雄关，女皇故里，翠岭藏幽",
+      "cardIds": [
+        140103021,
+        140103022,
+        1700009,
+        1700010,
+        1700011
+      ]
+    },
+    {
+      "id": 4010302,
+      "name": "南充",
+      "description": "嘉陵江畔，果城文脉，山水含章",
+      "cardIds": [
+        140103011,
+        140103012,
+        1700010,
+        1700011,
+        1700012
+      ]
+    },
+    {
+      "id": 4010401,
+      "name": "绵阳",
+      "description": "诗仙故里，科技新城，涪水悠悠",
+      "cardIds": [
+        140104011,
+        140104012,
+        1700013,
+        1700014,
+        1700015
+      ]
+    },
+    {
+      "id": 4010402,
+      "name": "康定",
+      "description": "情歌故里，茶马古道，雪山绕城",
+      "cardIds": [
+        140104021,
+        140104022,
+        1700014,
+        1700015,
+        1700016
+      ]
+    },
+    {
+      "id": 4010501,
+      "name": "稻城",
+      "description": "净土亚丁，神山海子，雪域秘境",
+      "cardIds": [
+        140105021,
+        140105022,
+        1700017,
+        1700018,
+        1700019
+      ]
+    },
+    {
+      "id": 4010502,
+      "name": "攀枝花",
+      "description": "阳光花城，钒钛之城，暖韵长存",
+      "cardIds": [
+        140105011,
+        140105012,
+        1700018,
+        1700019,
+        1700020
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": 1700001,
+      "name": "茶馆",
+      "description": "竹椅茶烟，静听旁人闲谈",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 1700002,
+      "name": "变脸",
+      "description": "戏台变脸，我忍不住轻汪一声",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700003,
+      "name": "火锅",
+      "description": "火锅飘香，尝到不辣的毛肚",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700004,
+      "name": "麻将",
+      "description": "牌桌喧闹，枕拖鞋酣然入梦",
+      "rarity": 3,
+      "fragmentCost": null
+    },
+    {
+      "id": 1700005,
+      "name": "采耳",
+      "description": "采耳摊前，酥麻舒服晃耳朵",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 1700006,
+      "name": "面摊",
+      "description": "担担面香，独享一碗无辣小面",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700007,
+      "name": "织娘",
+      "description": "绣铺观绣，盼小狗纹样成品",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700008,
+      "name": "皮影",
+      "description": "皮影登场，好奇追寻幕后人影",
+      "rarity": 3,
+      "fragmentCost": null
+    },
+    {
+      "id": 1700009,
+      "name": "火把",
+      "description": "篝火起舞，我叼火把凑热闹",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 1700010,
+      "name": "糌粑",
+      "description": "高原经幡，尝一口温热酥油茶",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700011,
+      "name": "糖画",
+      "description": "糖画甜香，看蝴蝶糖样闪闪",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700012,
+      "name": "泡菜",
+      "description": "坛泡鲜香，闻老盐水打喷嚏",
+      "rarity": 3,
+      "fragmentCost": null
+    },
+    {
+      "id": 1700013,
+      "name": "面人",
+      "description": "面人精巧，获赠面捏小骨头",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 1700014,
+      "name": "酒坊",
+      "description": "酒坊醇香，鼻尖沉醉酒糟气息",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700015,
+      "name": "羊皮鼓",
+      "description": "羊皮鼓响，一路追随清脆鼓铃",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700016,
+      "name": "评书",
+      "description": "评书开讲，懵懂跟着众人叫好",
+      "rarity": 3,
+      "fragmentCost": null
+    },
+    {
+      "id": 1700017,
+      "name": "锅庄舞",
+      "description": "围圈踏歌，歪扭跟上舞步节拍",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 1700018,
+      "name": "三大炮",
+      "description": "糍粑香甜，一口咬得满嘴黏糯",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700019,
+      "name": "腊肉",
+      "description": "腊味熏巷，品尝鲜香腊肉小片",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 1700020,
+      "name": "礼物",
+      "description": "挑伴手礼，想把这份美好送你",
+      "rarity": 3,
+      "fragmentCost": null
+    },
+    {
+      "id": 140101011,
+      "name": "武侯祠",
+      "description": "武侯留祠，千古三国风骨长存",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140101012,
+      "name": "蜀绣",
+      "description": "彩线飞针，织就蜀地温婉风华",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140101021,
+      "name": "都江堰",
+      "description": "古堰奔流，滋养万顷沃野千年",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140101022,
+      "name": "青城茶",
+      "description": "青城云雾，清茶一缕沁人心脾",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140102011,
+      "name": "自贡灯会",
+      "description": "华灯璀璨，流光溢彩耀夜空",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140102012,
+      "name": "冷吃兔",
+      "description": "香辣入味，地道风味回味悠长",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140102021,
+      "name": "李庄古镇",
+      "description": "江畔古镇，岁月沉淀静谧温柔",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140102022,
+      "name": "宜宾燃面",
+      "description": "红油飘香，干香筋道一口入魂",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140103011,
+      "name": "阆中古城",
+      "description": "古城悠悠，青砖藏尽人间烟火",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140103012,
+      "name": "南充丝绸",
+      "description": "柔丝缕缕，织出锦绣万般光华",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140103021,
+      "name": "剑门关",
+      "description": "雄关峭壁，险隘承载蜀道风云",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140103022,
+      "name": "剑门豆腐",
+      "description": "豆腐鲜香，一方雄关特色滋味",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140104011,
+      "name": "北川羌城",
+      "description": "羌寨风情，传承古老民族韵味",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140104012,
+      "name": "绵阳米粉",
+      "description": "红汤鲜香，一碗米粉暖入心头",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140104021,
+      "name": "木格措",
+      "description": "高山圣湖，碧水映着层叠云天",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140104022,
+      "name": "青稞酒",
+      "description": "醇酒飘香，藏家风味温润绵长",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140105011,
+      "name": "格萨拉",
+      "description": "高原秘境，山野铺展如画风光",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140105012,
+      "name": "攀枝花芒果",
+      "description": "暖阳孕育，果肉甜蜜馥郁多汁",
+      "rarity": 1,
+      "fragmentCost": 10
+    },
+    {
+      "id": 140105021,
+      "name": "亚丁",
+      "description": "神山净土，海子澄澈如梦如幻",
+      "rarity": 2,
+      "fragmentCost": 20
+    },
+    {
+      "id": 140105022,
+      "name": "松茸",
+      "description": "山野珍菌，自带清鲜自然香气",
+      "rarity": 2,
+      "fragmentCost": 20
+    }
+  ],
+  "foods": [
+    {
+      "id": 8010011,
+      "name": "宠物香肠",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 1
+    },
+    {
+      "id": 8010014,
+      "name": "麻婆豆腐",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 1
+    },
+    {
+      "id": 8010021,
+      "name": "红薯干",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 6
+    },
+    {
+      "id": 8010024,
+      "name": "钵钵鸡",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 6
+    },
+    {
+      "id": 8010031,
+      "name": "大鸡腿",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 11
+    },
+    {
+      "id": 8010034,
+      "name": "张飞牛肉",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 11
+    },
+    {
+      "id": 8010041,
+      "name": "奶酪",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 16
+    },
+    {
+      "id": 8010044,
+      "name": "担担面",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 16
+    },
+    {
+      "id": 8010051,
+      "name": "肉干",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 21
+    },
+    {
+      "id": 8010054,
+      "name": "回锅肉",
+      "minutes": 240,
+      "packLimit": 9,
+      "unlockLevel": 21
+    }
+  ],
+  "progressRewards": [
+    {
+      "cards": 5,
+      "rewards": [
+        {
+          "id": 1002,
+          "count": 200,
+          "name": "点券"
+        }
+      ]
+    },
+    {
+      "cards": 10,
+      "rewards": [
+        {
+          "id": 1002,
+          "count": 200,
+          "name": "点券"
+        }
+      ]
+    },
+    {
+      "cards": 20,
+      "rewards": [
+        {
+          "id": 610211,
+          "count": 1,
+          "name": "甜心彩碟"
+        }
+      ]
+    },
+    {
+      "cards": 30,
+      "rewards": [
+        {
+          "id": 1002,
+          "count": 300,
+          "name": "点券"
+        }
+      ]
+    },
+    {
+      "cards": 40,
+      "rewards": [
+        {
+          "id": 1002,
+          "count": 688,
+          "name": "点券"
+        }
+      ]
+    }
+  ],
+  "unlockLevel": 30,
+  "dailyGiftLimit": 3,
+  "dailyRequestLimit": 1
+}

@@ -268,7 +268,7 @@ async function readMutantBook(): Promise<void> {
 
 // ============ 种植编码 ============
 
-function encodePlantRequest(seedId: number | string, landIds: number[]): Uint8Array {
+function encodePlantRequest(seedId: number | string, landIds: number[], isOneKey = false): Uint8Array {
     const writer = protobuf.Writer.create();
     const itemWriter = writer.uint32(18).fork();
     itemWriter.uint32(8).int64(seedId);
@@ -278,6 +278,7 @@ function encodePlantRequest(seedId: number | string, landIds: number[]): Uint8Ar
     }
     idsWriter.ldelim();
     itemWriter.ldelim();
+    if (isOneKey) writer.uint32(24).bool(true);
     return writer.finish();
 }
 

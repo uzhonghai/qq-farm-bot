@@ -5,7 +5,7 @@ import { getRanchFriendList, refreshRanchFriendStatus } from './friend-roster';
 import { postToMaster } from '../friend/gid-manager';
 export {};
 
-const { RANCH_SWITCH_KEYS, RANCH_MARKET_SWITCH_KEYS, RANCH_MARKET_SWITCH_BY_CURRENCY, RANCH_NEAR_HARVEST_MS, isRanchMarketEnabled } = require('../../config/ranch-automation');
+const { RANCH_SWITCH_KEYS, RANCH_MARKET_SWITCH_KEYS, RANCH_NEAR_HARVEST_MS, isRanchMarketEnabled } = require('../../config/ranch-automation');
 const { getAutomation, getRanchFriendBlacklist } = require('../../models/store');
 const { inScene, isUnlocked } = require('./transport');
 const { loadRaw, isPendingShed, shedAwaitingActivation, snapshot, inventory, catalog, market, readMarketRotation, balance } = require('./state');
@@ -40,9 +40,10 @@ const SCENE_REENTRY_MS = 20_000;
 const FRIEND_STATUS_FRESH_MS = 10_000;
 const FRIEND_ENTRY_RETRY_MS = 30 * 60_000;
 const MARKET_EXCHANGES = [
-    { currencyId: 7002, rewardPriority: [80012, 80011], minBalance: 3n },
-    { currencyId: 1008, rewardPriority: [80013, 80012, 80011], minBalance: 1n },
-].map(exchange => ({ ...exchange, key: RANCH_MARKET_SWITCH_BY_CURRENCY[exchange.currencyId] }));
+    { key: 'ranch_market_organic_poop', currencyId: 7002, rewardPriority: [80012, 80011], minBalance: 3n },
+    { key: 'ranch_market_gold_pinecone', currencyId: 1008, rewardPriority: [1007], minBalance: 1n },
+    { key: 'ranch_market_organic_pinecone', currencyId: 1008, rewardPriority: [80013, 80012, 80011], minBalance: 1n },
+];
 type MarketRotation = { periodDay: string; roundIndex: number; startsAt: number; endsAt: number; present: boolean };
 let marketCheckPending = true;
 let marketRunId = 0;
@@ -115,7 +116,7 @@ function marketIsOpen(rotation: MarketRotation | null): rotation is MarketRotati
 function requestMarketCheck(): void {
     marketCheckPending = true;
     marketRunId++;
-    completedPhases.delete('market-organic');
+    completedPhases.delete('market');
 }
 
 function noteMarketVisit(raw: any): boolean {
@@ -311,8 +312,8 @@ async function run(options: { farmDeadline?: () => number; canContinue?: () => b
             await phase('clean', () => act('ranch_clean', 'clean'));
             await phase('sell', () => act('ranch_sell', 'sell', { all: true }));
 
-            if (isRanchMarketEnabled(auto) && marketCheckPending) completedPhases.delete('market-organic');
-            await phase('market-organic', async () => {
+            if (isRanchMarketEnabled(auto) && marketCheckPending) completedPhases.delete('market');
+            await phase('market', async () => {
                 if (!isRanchMarketEnabled(getAutomation())) return;
                 const stockReady = MARKET_EXCHANGES.some(({ key, currencyId, minBalance }) => {
                     const stock = available(currencyId);

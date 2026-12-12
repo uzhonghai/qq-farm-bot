@@ -1,0 +1,56 @@
+{
+  "weeklyLimit": 500,
+  "itemGains": [
+    { "names": "发疯大葱", "points": 20 },
+    { "names": "小兔子、青蛙使坏瓶、两款中秋烟花", "points": 10 },
+    { "names": "黄金虫、足球、乌云使坏瓶", "points": 2 }
+  ],
+  "relations": [
+    {
+      "id": 1,
+      "name": "恋人",
+      "capacity": 1,
+      "required": 100
+    },
+    {
+      "id": 2,
+      "name": "姐妹",
+      "capacity": 5,
+      "required": 100
+    },
+    {
+      "id": 3,
+      "name": "兄弟",
+      "capacity": 5,
+      "required": 100
+    },
+    {
+      "id": 4,
+      "name": "农友",
+      "capacity": 5,
+      "required": 100
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "required": 100,
+      "description": "获得密友专属帮助提示框"
+    },
+    {
+      "level": 2,
+      "required": 400,
+      "description": "获得密友专属头像框"
+    },
+    {
+      "level": 3,
+      "required": 700,
+      "description": "获得密友专属铭牌"
+    },
+    {
+      "level": 4,
+      "required": 1000,
+      "description": "解锁密友帮收、帮种功能"
+    }
+  ]
+}

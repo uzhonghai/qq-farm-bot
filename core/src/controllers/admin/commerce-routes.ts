@@ -96,6 +96,10 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
         ctx.provider.operateAutumnActivity(accountId, req.params.key, req.params.action, req.body)
     )));
 
+    app.get('/api/rare-shop', withAccount((accountId: string) => ctx.provider.getRareShop(accountId)));
+    app.post('/api/rare-shop/purchase', withAccount((accountId: string, req: Request) => (
+        ctx.provider.purchaseRareShop(accountId, req.body?.goodsId, req.body?.count, req.body?.expectedOffer)
+    )));
     app.get('/api/props-shop', withAccount((accountId: string) => ctx.provider.getPropsShop(accountId)));
     app.post('/api/props-shop/purchase', withAccount((accountId: string, req: Request) => (
         ctx.provider.purchaseProps(accountId, req.body?.goodsId, req.body?.count, req.body?.expectedOffer)

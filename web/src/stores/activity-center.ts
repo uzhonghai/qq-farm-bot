@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import api from '@/api'
 
-export type ActivityTabKey = 'travel' | 'constellation' | 'shop' | 'solar' | 'qixi' | 'qingmei' | 'charity' | 'weather' | 'pet' | 'wish' | 'happy' | 'milk' | 'muge' | 'sweet-potato'
-export type ActivityGameplayKey = 'stellar' | 'qixi' | 'qingmei' | 'charity' | 'weather' | 'pet' | 'wish' | 'happy' | 'milk' | 'muge' | 'sweet-potato'
+export type ActivityTabKey = 'travel' | 'constellation' | 'shop' | 'solar' | 'qixi' | 'qingmei' | 'charity' | 'weather' | 'pet' | 'wish' | 'happy' | 'milk' | 'muge' | 'sweet-potato' | 'sichuan'
+export type ActivityGameplayKey = 'stellar' | 'qixi' | 'qingmei' | 'charity' | 'weather' | 'pet' | 'wish' | 'happy' | 'milk' | 'muge' | 'sweet-potato' | 'sichuan'
 export type ActivityVariant = 'blue' | 'violet' | 'gold' | 'green'
 export type ActivityRecord = Record<string, unknown>
 
@@ -893,7 +893,7 @@ function normalizeSolarTerms(value: unknown): SolarTermsDto | null {
 }
 
 export function normalizeActivityDirectory(value: unknown): ActivityDirectoryItemDto[] {
-  const tabs: ReadonlySet<string> = new Set<ActivityTabKey>(['travel', 'constellation', 'shop', 'solar', 'qixi', 'qingmei', 'charity', 'weather', 'pet', 'wish', 'happy', 'milk', 'muge', 'sweet-potato'])
+  const tabs: ReadonlySet<string> = new Set<ActivityTabKey>(['travel', 'constellation', 'shop', 'solar', 'qixi', 'qingmei', 'charity', 'weather', 'pet', 'wish', 'happy', 'milk', 'muge', 'sweet-potato', 'sichuan'])
   return records(value).map<ActivityDirectoryItemDto>((entry) => {
     const detailTarget = text(entry.detailTarget, entry.detail_target)
     const normalizedDetailTarget = tabs.has(detailTarget)
@@ -916,7 +916,7 @@ export function normalizeActivityDirectory(value: unknown): ActivityDirectoryIte
       startTime: toMilliseconds(first(entry.startTime, entry.start_time, entry.beginTime, entry.begin_time)),
       endTime: toMilliseconds(first(entry.endTime, entry.end_time)),
       instanceId: text(entry.instanceId, entry.instance_id) || null,
-      gameplayKey: (['sweet-potato', 'muge', 'milk', 'wish', 'happy', 'pet', 'weather', 'charity', 'qingmei', 'qixi'] as const)
+      gameplayKey: (['sweet-potato', 'sichuan', 'muge', 'milk', 'wish', 'happy', 'pet', 'weather', 'charity', 'qingmei', 'qixi'] as const)
         .find(key => key === gameplayKey || key === normalizedDetailTarget)
         ?? (gameplayKey === 'stellar' || normalizedDetailTarget ? 'stellar' : null),
       gameplayTargets: gameplayTargets.length > 0 ? gameplayTargets : normalizedDetailTarget ? [normalizedDetailTarget] : [],

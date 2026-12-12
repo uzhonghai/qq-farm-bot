@@ -1,5 +1,6 @@
 export {};
 import { configureFriendStealInterval } from '../services/friend/steal-interval';
+import { createPetTravelAutomation } from '../services/pet-travel-automation';
 /**
  * 子进程 Worker - 负责运行单个账号的挂机逻辑
  */
@@ -18,7 +19,7 @@ const { performDailyMonthCardGift, getMonthCardDailyState } = require('../servic
 const { performDailyVipGift, getVipDailyState } = require('../services/qqvip');
 const { runExclusiveAutomationTask } = require('../services/automation-lock');
 const ranchAutomation = require('../services/ranch/automation');
-const { isRanchMarketEnabled, RANCH_MARKET_SWITCH_BY_CURRENCY } = require('../config/ranch-automation');
+const { isRanchMarketEnabled, isRanchMarketCurrencyEnabled } = require('../config/ranch-automation');
 const { createScheduler, getSchedulerRegistrySnapshot } = require('../services/scheduler');
 const { checkDailyShareStatus, getShareDailyState } = require('../services/share');
 const { refreshActivityWindows } = require('../services/activity-windows');
@@ -144,8 +145,7 @@ function ranchNextRunAt(): number {
 
 function wakeRanchMarketExchange({ id }: { id: 7002 | 1008 }): void {
     if (!loginReady) return;
-    const auto = getAutomation();
-    if ((auto[RANCH_MARKET_SWITCH_BY_CURRENCY[id]] ?? auto.ranch_market_organic) !== true) return;
+    if (!isRanchMarketCurrencyEnabled(getAutomation(), id)) return;
     ranchAutomation.requestMarketCheck();
     scheduleUnifiedNextTick();
 }
@@ -193,6 +193,11 @@ function runRanchRoutine(detached = false): Promise<void> {
     });
 }
 const workerScheduler = createScheduler('worker');
+const petTravelAutomation = createPetTravelAutomation({
+    scheduler: workerScheduler,
+    getConfig: () => getAutomation().pet_travel,
+    isReady: () => loginReady && unifiedSchedulerRunning,
+});
 
 async function runDailyRoutines(force: boolean = false): Promise<void> {
     if (!loginReady) return;
@@ -512,6 +517,7 @@ function startBusinessLoops(): void {
     startUnifiedScheduler();
     startDailyRoutineTimer(false);
     startMysteryShopTimer();
+    petTravelAutomation.refresh();
 }
 
 function runMysteryShopTick(): Promise<void> {
@@ -589,6 +595,13 @@ function applyRuntimeConfig(snapshot: any, syncNow: boolean = false): number {
         const hasAutomationPayload = !!(snapshot && snapshot.automation && typeof snapshot.automation === 'object');
         if (hasAutomationPayload) {
             const nextAuto = getAutomation();
+            const previousTravel = prevAuto.pet_travel;
+            const nextTravel = nextAuto.pet_travel;
+            if (nextTravel.enabled !== previousTravel.enabled || nextTravel.foodId !== previousTravel.foodId
+                || nextTravel.foodCount !== previousTravel.foodCount
+                || JSON.stringify(nextTravel.dogPriority) !== JSON.stringify(previousTravel.dogPriority)) {
+                petTravelAutomation.refresh();
+            }
 
             const prevFertilizerMode = String(prevAuto && prevAuto.fertilizer ? prevAuto.fertilizer : '').toLowerCase();
             const nextFertilizerMode = String(nextAuto && nextAuto.fertilizer ? nextAuto.fertilizer : '').toLowerCase();
@@ -852,6 +865,7 @@ function quiesceBot(reason: string, detach = false): void | Promise<void> {
     runtimeGeneration += 1;
     isRunning = false;
     loginReady = false;
+    petTravelAutomation.stop();
     stopUnifiedScheduler();
     stopFarmCheckLoop();
     stopFriendCheckLoop();
@@ -974,6 +988,9 @@ async function handleApiCall(msg: any): Promise<void> {
                     result = getFriendsListCacheOnly();
                     if (args[0]) result = { data: result, partial: isFriendsListPartial() };
                     break;
+                case 'getCloseFriendStatus':
+                    result = await require('../services/friend/close-friends').getCloseFriendStatus();
+                    break;
                 case 'clearFriendsCache':
                     require('../services/friend').clearFriendsListCache();
                     result = { ok: true };
@@ -1053,6 +1070,21 @@ async function handleApiCall(msg: any): Promise<void> {
                     break;
                 case 'getPetInfo':
                     result = await require('../services/pets').getPetInfo();
+                    break;
+                case 'getPetTravel':
+                    result = await require('../services/pet-travel').getPetTravel();
+                    break;
+                case 'getTravelCompanions':
+                    result = await require('../services/pet-travel').getTravelCompanions();
+                    break;
+                case 'operateTravelCompanions':
+                    result = await require('../services/pet-travel').operateTravelCompanions(args[0], args[1]);
+                    break;
+                case 'getPostcardInbox':
+                    result = await require('../services/pet-travel').getPostcardInbox();
+                    break;
+                case 'operatePetTravel':
+                    result = await require('../services/pet-travel').operatePetTravel(args[0], args[1]);
                     break;
                 case 'activateDog':
                     result = await require('../services/pets').activateDog(args[0]);
@@ -1235,6 +1267,12 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'getSweetPotatoActivity':
                     result = await require('../services/sweet-potato-activity').getSweetPotatoActivity();
                     break;
+                case 'getSichuanActivity':
+                    result = await require('../services/sichuan-activity').getSichuanActivity();
+                    break;
+                case 'claimSichuanRewards':
+                    result = await require('../services/sichuan-activity').claimSichuanRewards();
+                    break;
                 case 'getSweetPotatoQuote':
                     result = await require('../services/sweet-potato-activity').getSweetPotatoQuote(args[0]);
                     break;
@@ -1264,6 +1302,12 @@ async function handleApiCall(msg: any): Promise<void> {
                     break;
                 case 'operateAutumnActivity':
                     result = await require('../services/autumn-activities').operateAutumnActivity(args[0], args[1], args[2]);
+                    break;
+                case 'getRareShop':
+                    result = await require('../services/commerce').getRareShop();
+                    break;
+                case 'purchaseRareShop':
+                    result = await require('../services/commerce').purchaseRareShop(args[0], args[1], args[2]);
                     break;
                 case 'getPropsShop':
                     result = await require('../services/commerce').getPropsShop();

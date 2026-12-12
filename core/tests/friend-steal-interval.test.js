@@ -8,6 +8,9 @@ const test = require('node:test');
 
 const { hasFriendFarmTurnover } = require('../dist/services/friend/steal-round');
 const { createStealHistoryStore } = require('../dist/services/steal-history-store');
+const { getPlantMutantConfigIds } = require('../dist/services/farm/land-analysis');
+const { loadProto, types } = require('../dist/utils/proto');
+const { toLong } = require('../dist/utils/utils');
 
 function loadModule(file, overrides) {
     const filename = path.resolve(__dirname, '../dist', file);
@@ -55,6 +58,7 @@ test('only a comparable original plot can establish a new farm round', () => {
 });
 
 test('auto visits skip distinct eligible farm rounds and reset once after a successful reply', async (t) => {
+    await loadProto();
     const store = createStealHistoryStore(':memory:');
     t.after(() => store.close());
     const resets = [];
@@ -73,11 +77,32 @@ test('auto visits skip distinct eligible farm rounds and reset once after a succ
     let plantBlacklist = [];
     let friendBlacklist = [];
     let stealEnabled = true;
+    let goldenOnly = false;
     let enterFails = false;
     let harvest = () => {};
     let skipCount = 2;
     const events = [];
     const requests = [];
+    const harvestModes = [];
+    const { stealHarvest } = loadModule('services/friend/api.js', {
+        '../../utils/network': {
+            networkEvents: new EventEmitter(),
+            async sendMsgAsync(service, method, body) {
+                assert.equal(service, 'gamepb.plantpb.PlantService');
+                assert.equal(method, 'Harvest');
+                const request = types.HarvestRequest.decode(body);
+                const ids = request.land_ids.map(Number);
+                requests.push([Number(request.host_gid), ids]);
+                harvestModes.push(request.is_all);
+                harvest(ids);
+                return { body: types.HarvestReply.encode({}).finish() };
+            },
+        },
+        '../../utils/utils': { toLong },
+        './gid-manager': {},
+        './pet-cache': {},
+        './scheduler': { updateOperationLimits() {} },
+    });
     const visit = loadModule('services/friend/visit-strategy.js', {
         '../../config/config': { PlantPhase: { MATURE: 6, DEAD: 7 } },
         '../../config/gameConfig': { getPlantName: () => '草莓', getPlantById: () => ({ seed_id: 123 }) },
@@ -85,7 +110,8 @@ test('auto visits skip distinct eligible farm rounds and reset once after a succ
             getPlantBlacklist: () => plantBlacklist,
             getFriendBlacklist: () => friendBlacklist,
             getFriendStealSkipCount: () => skipCount,
-            isAutomationOn: key => key === 'friend_help' || (key === 'friend_steal' && stealEnabled),
+            isAutomationOn: key => key === 'friend_help' || (key === 'friend_steal' && stealEnabled)
+                || (key === 'friend_steal_golden_only' && goldenOnly),
         },
         '../../utils/network': {
             getUserState: () => ({ gid: 1, accountId: '1' }),
@@ -95,6 +121,7 @@ test('auto visits skip distinct eligible farm rounds and reset once after a succ
         '../farm': {
             getCurrentPhase: phases => phases[0], buildLandMap: () => new Map(), isOccupiedSlaveLand: () => false,
             getPlantStatusFlags: () => ({ needWater: true }),
+            getPlantMutantConfigIds,
         },
         '../career': {},
         '../stats': { recordOperation() {} },
@@ -105,10 +132,7 @@ test('auto visits skip distinct eligible farm rounds and reset once after a succ
                 return { basic: { gid: gid === 42 ? BigInt(primaryGid) : gid }, lands };
             },
             leaveFriendFarm: async () => {},
-            stealHarvest: async (gid, ids) => {
-                requests.push([gid, ids]);
-                return harvest(ids);
-            },
+            stealHarvest,
             helpFarming: async (_gid, ids) => ({
                 effect: 'confirmed', operationCount: ids.length, landCount: ids.length, landIds: ids, dogSkillGiftCount: 0,
             }),
@@ -130,8 +154,8 @@ test('auto visits skip distinct eligible farm rounds and reset once after a succ
         await visit.visitFriend({ gid, name: '好友' }, totals, 1, '1');
         return totals;
     }
-    function skipped() {
-        return store.list('account-a', 1, null, { friendGid: primaryGid }).items[0].friendSkippedCount;
+    function skipped(friendGid = primaryGid) {
+        return store.list('account-a', 1, null, { friendGid }).items[0].friendSkippedCount;
     }
 
     assert.equal((await auto()).steal, 2);
@@ -210,6 +234,63 @@ test('auto visits skip distinct eligible farm rounds and reset once after a succ
     assert.equal((await auto()).steal, 2);
     assert.equal((await auto()).steal, 2);
     assert.equal(resets.length, 4);
+    assert.ok(harvestModes.every(isAll => isAll === true));
+
+    await t.test('golden-only auto steals consume existing skips and send targeted harvests', async () => {
+        goldenOnly = true;
+        skipCount = 2;
+        harvest = () => {};
+        const gid = 44;
+        const firstRequest = requests.length;
+        const firstReset = resets.length;
+        lands = [land(1), land(2)];
+        lands[1].plant.mutant_config_ids = [13];
+        assert.equal((await auto(gid)).steal, 0);
+        assert.equal(requests.length, firstRequest);
+        assert.equal(resets.length, firstReset);
+
+        lands[0].plant.mutant_config_ids = [5, 13];
+        stealEnabled = false;
+        assert.equal((await auto(gid)).steal, 0);
+        assert.equal(requests.length, firstRequest);
+        stealEnabled = true;
+        assert.equal((await auto(gid)).steal, 1);
+        assert.deepEqual(requests.at(-1), [gid, [1]]);
+        assert.equal(harvestModes.at(-1), false);
+        assert.equal(skipped(String(gid)), 0);
+
+        lands[0] = land(1, 6, true, 200);
+        for (const time of [200, 300, 400]) {
+            lands[0].plant.phases[0].begin_time = time;
+            for (let visitIndex = 0; visitIndex < 2; visitIndex++) {
+                assert.equal((await auto(gid)).steal, 0);
+                assert.equal(skipped(String(gid)), time === 200 ? 1 : 2);
+            }
+        }
+        assert.equal(requests.length, firstRequest + 1);
+
+        lands[0] = land(1, 6, true, 500);
+        lands[0].plant.phases[0].mutants = [{ mutant_config_id: toLong(5) }];
+        const extendedGolden = land(3);
+        extendedGolden.plant.extended_mutations = [{ mutant_config_id: 5 }];
+        const unstealableGolden = land(4, 6, false);
+        unstealableGolden.plant.mutant_config_ids = [5];
+        lands.push(extendedGolden, unstealableGolden);
+        harvest = ids => {
+            if (ids.length > 1) throw new Error('Batch failed');
+        };
+        const firstFallbackRequest = requests.length;
+        assert.equal((await auto(gid)).steal, 2);
+        assert.deepEqual(requests.slice(firstFallbackRequest), [[gid, [1, 3]], [gid, [1]], [gid, [3]]]);
+        assert.deepEqual(harvestModes.slice(firstFallbackRequest), [false, false, false]);
+        assert.equal(skipped(String(gid)), 0);
+
+        harvest = () => {};
+        assert.equal((await visit.doFriendOperation(String(gid), 'steal')).count, 3);
+        assert.deepEqual(requests.at(-1), [gid, [1, 2, 3]]);
+        assert.equal(harvestModes.at(-1), true);
+        assert.equal(skipped(String(gid)), 0);
+    });
 });
 
 test('restart, midnight and configuration changes preserve skipped rounds by account generation', (t) => {
@@ -329,16 +410,26 @@ test('settings validate and save the account value before applying it to the Wor
     }
     const initialSettings = (await request('GET /api/settings')).body.data;
     assert.equal(initialSettings.friendStealSkipCount, 0);
+    assert.equal(initialSettings.automation.friend_steal_golden_only, false);
     assert.deepEqual(initialSettings.offlineReminder, offlineReminder);
-    const saved = await request('POST /api/settings/save', { friendStealSkipCount: 2 });
+    const saved = await request('POST /api/settings/save', {
+        friendStealSkipCount: 2,
+        automation: { friend_steal_golden_only: true },
+    });
     assert.equal(saved.statusCode, 200);
     assert.equal(saved.body.confirmed, true);
     assert.equal(saved.body.data.friendStealSkipCount, 2);
     assert.equal(workerStore.getFriendStealSkipCount('1'), 2);
-    assert.equal((await request('GET /api/settings')).body.data.friendStealSkipCount, 2);
-    assert.equal((await request('GET /api/settings', undefined, '2')).body.data.friendStealSkipCount, 0);
+    const savedSettings = (await request('GET /api/settings')).body.data;
+    assert.equal(savedSettings.friendStealSkipCount, 2);
+    assert.equal(savedSettings.automation.friend_steal_golden_only, true);
+    assert.equal(workerStore.isAutomationOn('friend_steal_golden_only', '1'), true);
+    const otherSettings = (await request('GET /api/settings', undefined, '2')).body.data;
+    assert.equal(otherSettings.friendStealSkipCount, 0);
+    assert.equal(otherSettings.automation.friend_steal_golden_only, false);
     const configFile = path.join(dir, 'account-configs', '1.json');
     assert.equal(JSON.parse(readFileSync(configFile, 'utf8')).friendStealSkipCount, 2);
+    assert.equal(JSON.parse(readFileSync(configFile, 'utf8')).automation.friend_steal_golden_only, true);
 
     for (const invalid of [-1, 1.5, '', '2', null, true, Number.MAX_SAFE_INTEGER + 1]) {
         const response = await request('POST /api/settings/save', { friendStealSkipCount: invalid });

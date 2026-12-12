@@ -85,6 +85,55 @@ message ShopInfoReply {
     repeated GoodsInfo goods_list = 1;
 }
 
+// 稀有商店使用独立的轮换目录，ShopProfiles 中的 shop_id 为 8。
+message RefreshShopInfoRequest {
+    int64 shop_id = 1;
+}
+
+message RefreshShopGoods {
+    int64 slot = 1;
+    int64 item_id = 2;
+    int64 remaining_count = 3;
+    int64 currency_id = 4;
+    int64 price = 5; // 每颗种子的折后价，购买时按数量一次结算。
+    bool recommended = 6;
+    int64 item_count = 7;
+    string discount_fold = 8;
+}
+
+message RefreshShopOption {
+    int32 type = 1; // 1=广告，2=钻石
+    int64 used_count = 2;
+    int64 limit_count = 3;
+    corepb.Item cost = 4;
+}
+
+message RefreshShopState {
+    int64 next_refresh_time = 4;
+}
+
+message RefreshShopInfoReply {
+    int64 version = 1;
+    repeated RefreshShopGoods goods = 2;
+    repeated RefreshShopOption refresh_options = 3;
+    RefreshShopState state = 4;
+    int64 field_6 = 6;
+}
+
+message RefreshShopBuyRequest {
+    int64 shop_id = 1;
+    int64 version = 2;
+    int64 slot = 3;
+    int64 item_count = 4; // 种子颗数。
+}
+
+message RefreshShopBuyReply {
+    RefreshShopGoods goods = 1;
+    repeated corepb.Item get_items = 2;
+    repeated corepb.Item cost_items = 3;
+    RefreshShopState state = 4;
+}
+
 // --- 购买商品 ---
 message BuyGoodsRequest {
     int64 goods_id = 1;   // 商品ID (GoodsInfo.id)

@@ -25,6 +25,7 @@ const {
     getCurrentPhase,
     buildLandMap,
     buildLandDetail,
+    getPlantMutantConfigIds,
     getPlantStatusFlags,
     isOccupiedSlaveLand,
 } = require('../farm');
@@ -258,6 +259,8 @@ export function inFarmQuietHours(now?: Date): boolean {
 
 // ============ 好友土地分析 ============
 
+const GOLDEN_MUTANT_CONFIG_ID = '5';
+
 interface AnalyzeResult {
     stealable: number[];
     stealableInfo: any[];
@@ -271,10 +274,11 @@ interface AnalyzeResult {
 interface AnalyzeOptions {
     plantBlacklist?: number[] | null;
     stealRound?: FriendStealRound;
+    goldenStealable?: number[];
 }
 
 export function analyzeFriendLands(lands: any[], myGid: number, friendName: string = '', options: AnalyzeOptions = {}): AnalyzeResult {
-    const { plantBlacklist = null, stealRound } = options;
+    const { plantBlacklist = null, stealRound, goldenStealable } = options;
     const result: AnalyzeResult = {
         stealable: [],   // 可偷
         stealableInfo: [],  // 可偷植物信息 { landId, plantId, name }
@@ -330,6 +334,9 @@ export function analyzeFriendLands(lands: any[], myGid: number, friendName: stri
                 }
                 result.stealable.push(id);
                 result.stealableInfo.push({ landId: id, plantId, name: plantName });
+                if (goldenStealable && getPlantMutantConfigIds(plant, currentPhase).includes(GOLDEN_MUTANT_CONFIG_ID)) {
+                    goldenStealable.push(id);
+                }
             }
             continue;
         }
@@ -852,9 +859,11 @@ export async function visitFriend(
 
         const plantBlacklist: number[] = getPlantBlacklist(accountId);
         const round: FriendStealRound = {};
+        const goldenStealable: number[] | undefined = stealEnabled && isAutomationOn('friend_steal_golden_only') ? [] : undefined;
         const status: AnalyzeResult = analyzeFriendLands(lands, myGid, name, {
             plantBlacklist,
             stealRound: stealEnabled ? round : undefined,
+            goldenStealable,
         });
 
         // 执行操作
@@ -891,14 +900,14 @@ export async function visitFriend(
             && isAutomationOn('friend_steal') && !getFriendBlacklist(accountId).includes(gid);
         const skipCount = canSteal ? getFriendStealSkipCount(accountId) : 0;
         const friendGid = getVisitedFriendGid(enterReply, String(gid));
-        if (canSteal && !shouldSkipAutoSteal(friendGid, skipCount, round)) {
-            const targetLands: number[] = status.stealable;
-
+        const targetLands: number[] = goldenStealable ?? status.stealable;
+        // 跳过轮次按原本可偷的作物计数，黄金筛选只决定实际偷取目标。
+        if (canSteal && !shouldSkipAutoSteal(friendGid, skipCount, round) && targetLands.length > 0) {
             let ok: number = 0;
             const stolenPlants: string[] = [];
             const history = trackFriendSteal(enterReply, String(gid), 'auto', name);
             const harvest = async (landIds: number[]): Promise<void> => {
-                await history.capture(() => stealHarvest(gid, landIds));
+                await history.capture(() => stealHarvest(gid, landIds, goldenStealable === undefined));
                 if (skipCount > 0 && ok === 0) recordAutoStealSuccess(friendGid, round);
             };
 

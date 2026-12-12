@@ -34,7 +34,9 @@ test('the sweet potato seed shown in the bag strategy is planted in saved priori
         }
         assert.equal(service, 'gamepb.plantpb.PlantService');
         assert.equal(method, 'Plant');
-        plantRequests.push(...types.PlantRequest.decode(body).items.map((item) => ({
+        const request = types.PlantRequest.decode(body);
+        assert.equal(request.is_one_key, true);
+        plantRequests.push(...request.items.map((item) => ({
             seedId: Number(item.seed_id),
             landIds: item.land_ids.map(Number),
         })));

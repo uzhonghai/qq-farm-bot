@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package gamepb.travelpb;
+
+import "corepb.proto";
+import "friendpb.proto";
+import "shoppb.proto";
+
+message TravelLevel {
+    int32 level = 1;
+}
+
+message TravelDogState {
+    int64 dog_id = 1;
+    // 0 待出发、1 收拾行囊、2 旅行中、3 已归来待结算。
+    int32 status = 2;
+}
+
+message TravelDogRest {
+    int64 dog_id = 1;
+    int64 rest_until = 2;
+}
+
+message TravelDogGroup {
+    repeated TravelDogRest rests = 1;
+    repeated TravelDogState states = 2;
+    int64 departed_at = 5;
+    int64 returns_at = 6;
+}
+
+message TravelPack {
+    corepb.Item food = 1;
+    corepb.Item toy = 2;
+}
+
+message TravelInitialGift {
+    bool claimable = 1;
+    repeated corepb.Item items = 2;
+}
+
+message TravelSettlementEntry {
+    corepb.Item item = 1;
+}
+
+message TravelSettlementGroup {
+    int32 kind = 1;
+    repeated TravelSettlementEntry entries = 2;
+}
+
+message TravelSettlement {
+    repeated TravelSettlementGroup groups = 4;
+}
+
+message TravelState {
+    TravelLevel level = 1;
+    TravelDogGroup dogs = 2;
+    // 整体状态在待结算时曾返回 1 和 3，具体阶段以 dogs.states 为准。
+    int32 status = 3;
+    TravelPack pack = 4;
+    TravelSettlement settlement = 5;
+    repeated corepb.Item inventory = 7;
+    repeated gamepb.shoppb.GoodsInfo goods = 8;
+    TravelInitialGift initial_gift = 10;
+}
+
+// GetTravelInfo、ClaimInitialItem、PlaceItem 使用相同的状态回包。
+message TravelStateReply {
+    TravelState state = 1;
+}
+
+message TravelClaimSettleReply {
+    TravelState state = 1;
+    TravelSettlement settlement = 2;
+}
+
+message TravelBuyGoodsRequest {
+    int64 goods_id = 1;
+    int64 num = 2;
+}
+
+message TravelBuyGoodsReply {
+    TravelState state = 1;
+    repeated corepb.Item get_items = 2;
+    repeated corepb.Item cost_items = 3;
+}
+
+message PlaceTravelItemRequest {
+    corepb.Item food = 1;
+    corepb.Item toy = 2;
+    int64 dog_id = 3;
+    int64 field_4 = 4;
+    int64 field_5 = 5;
+    bytes field_6 = 6;
+}
+
+message TravelInviteFriend {
+    gamepb.friendpb.GameFriend friend = 1;
+    // 发出邀请后为 1，未邀请时为 0。
+    int32 status = 2;
+}
+
+message ListSentTravelInvitesReply {
+    repeated TravelInviteFriend entries = 1;
+}
+
+message SendTravelInviteRequest {
+    repeated int64 friend_gids = 1 [packed = true];
+}
+
+message SendTravelInviteReply {
+    string invite_id = 3;
+}
